@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel RPG Dialogue Scene Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            charcoal: '#17161d',
+            panel: '#1f1d28',
+            surface: '#282534',
+            pastelPink: '#f5b7d2',
+            lavender: '#cbb4f6',
+          },
+          fontFamily: {
+            pixel: ['"Press Start 2P"', 'monospace'],
+            vt: ['"VT323"', 'monospace'],
+            sans: ['"Inter"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #131218;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(203, 180, 246, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 85%, rgba(245, 183, 210, 0.08), transparent 35%),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+      color: #f3effa;
+    }
+
+    .retro-box {
+      background: #1d1b26;
+      border: 2px solid #cbb4f6;
+      box-shadow:
+        0 0 0 2px #f5b7d2,
+        0 0 18px rgba(203, 180, 246, 0.2),
+        inset 0 0 12px rgba(245, 183, 210, 0.05);
+    }
+
+    .retro-box-soft {
+      background: #23202e;
+      border: 1.5px solid rgba(203, 180, 246, 0.55);
+      box-shadow: 0 0 10px rgba(203, 180, 246, 0.12);
+    }
+
+    .retro-btn {
+      background: linear-gradient(135deg, #cbb4f6 0%, #f5b7d2 100%);
+      color: #181520;
+      border: 2px solid #fff;
+      box-shadow: 0 4px 0 #8a6db5, 0 0 16px rgba(245, 183, 210, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+
+    .retro-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 #8a6db5, 0 0 22px rgba(245, 183, 210, 0.5);
+    }
+
+    .retro-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #8a6db5;
+    }
+
+    .retro-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .retro-btn-secondary {
+      background: #2a2638;
+      color: #f5e9ff;
+      border: 1.5px solid #f5b7d2;
+      box-shadow: 0 3px 0 #16131f;
+      transition: all 0.15s ease;
+    }
+
+    .retro-btn-secondary:hover:not(:disabled) {
+      background: #352f47;
+      border-color: #cbb4f6;
+      transform: translateY(-1px);
+    }
+
+    .retro-btn-secondary:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #16131f;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #17161d; }
+    ::-webkit-scrollbar-thumb { background: #4e4666; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #cbb4f6; }
+
+    .scanlines {
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.12),
+        rgba(0, 0, 0, 0.12) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+    }
+
+    @keyframes pixelPulse {
+      0%, 100% { opacity: 0.3; transform: scale(0.92); }
+      50% { opacity: 1; transform: scale(1); }
+    }
+    .pixel-dot { animation: pixelPulse 1.1s infinite ease-in-out; }
+    .pixel-dot:nth-child(2) { animation-delay: 0.2s; }
+    .pixel-dot:nth-child(3) { animation-delay: 0.4s; }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-pastelPink/30 selection:text-white">
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-lg px-4 py-3 text-sm font-medium text-white shadow-2xl transition-all duration-300 retro-box">
+    <div class="flex items-center gap-3">
+      <span class="text-pastelPink text-lg">✦</span>
+      <span id="toastMessage" class="font-vt text-xl tracking-wide"></span>
+    </div>
+  </div>
+
+  <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <header class="mb-6 flex flex-col items-start justify-between gap-4 border-b border-lavender/20 pb-5 sm:flex-row sm:items-center">
+      <div>
+        <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-pastelPink/50 bg-pastelPink/10 px-3 py-1">
+          <span class="h-2 w-2 rounded-full bg-pastelPink shadow-[0_0_8px_#f5b7d2]"></span>
+          <span class="font-pixel text-[9px] uppercase tracking-wider text-pastelPink">16-Bit Nostalgic Engine</span>
+        </div>
+        <h1 class="font-pixel text-base leading-relaxed text-white sm:text-xl" style="text-shadow: 0 0 12px rgba(203,180,246,0.45);">
+          Pixel RPG Dialogue Scene Generator
+        </h1>
+        <p class="mt-1 font-vt text-xl text-lavender/80 sm:text-2xl">
+          Buat adegan dialog game indie pixel art 2D bergaya retro 16-bit rasio 4:5.
+        </p>
+      </div>
+      <button id="btnRandomizeTop" type="button" class="retro-btn-secondary flex items-center gap-2 rounded-lg px-4 py-2.5 font-vt text-xl tracking-wide">
+        <span>🎲</span>
+        <span>Acak Adegan (Randomize)</span>
+      </button>
+    </header>
+
+    <main class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <section class="lg:col-span-5 flex flex-col gap-5">
+        <div class="retro-box rounded-xl p-5 sm:p-6">
+          <h2 class="mb-4 flex items-center gap-2 font-pixel text-xs text-pastelPink">
+            <span>▸</span>
+            <span>KONFIGURASI ADEGAN</span>
+          </h2>
+
+          <form id="generatorForm" class="space-y-5">
+            <div>
+              <label for="charName" class="mb-1.5 flex items-center justify-between font-vt text-xl text-lavender">
+                <span>Nama Karakter</span>
+                <span class="text-sm text-pastelPink/70">Bebas diisi</span>
+              </label>
+              <input
+                id="charName"
+                type="text"
+                value="unknown"
+                maxlength="40"
+                placeholder="Contoh: unknown, Sora, Ghifari..."
+                class="w-full rounded-lg border border-lavender/40 bg-charcoal px-3.5 py-2.5 font-vt text-2xl text-white placeholder-white/30 outline-none transition focus:border-pastelPink focus:shadow-[0_0_12px_rgba(245,183,210,0.3)]"
+              />
+            </div>
+
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="charQuote" class="font-vt text-xl text-lavender">Dialog / Quote</label>
+                <button
+                  id="btnQuickQuote"
+                  type="button"
+                  class="rounded border border-lavender/30 bg-surface px-2 py-0.5 font-vt text-base text-pastelPink transition hover:border-pastelPink hover:bg-pastelPink/10"
+                >
+                  ✨ Contoh Quote
+                </button>
+              </div>
+              <textarea
+                id="charQuote"
+                rows="3"
+                maxlength="180"
+                placeholder="Tulis dialog yang ingin ditampilkan di kotak RPG..."
+                class="w-full resize-none rounded-lg border border-lavender/40 bg-charcoal px-3.5 py-2.5 font-vt text-2xl leading-snug text-white placeholder-white/30 outline-none transition focus:border-pastelPink focus:shadow-[0_0_12px_rgba(245,183,210,0.3)]"
+              >life after breakup is fucking bulshit</textarea>
+              <div class="mt-1 flex justify-between font-vt text-base text-white/40">
+                <span>Otomatis dibungkus tanda kutip ("...")</span>
+                <span id="quoteCount">37/180</span>
+              </div>
+            </div>
+
+            <div>
+              <label for="bgSelect" class="mb-1.5 flex items-center justify-between font-vt text-xl text-lavender">
+                <span>1. Background / Location</span>
+                <span class="text-sm text-pastelPink/70">50 Lokasi</span>
+              </label>
+              <select id="bgSelect" class="w-full rounded-lg border border-lavender/40 bg-charcoal px-3.5 py-2.5 font-sans text-sm text-white outline-none transition focus:border-pastelPink">
+                <optgroup label="A. Japanese & Nostalgic">
+                  <option value="Old Japanese bookstore filled with vintage books.">1. Old Japanese bookstore filled with vintage books.</option>
+                  <option value="Traditional Japanese classroom during sunset.">2. Traditional Japanese classroom during sunset.</option>
+                  <option value="Quiet Japanese street with vending machines.">3. Quiet Japanese street with vending machines.</option>
+                  <option value="Small Japanese convenience store at midnight." selected>4. Small Japanese convenience store at midnight.</option>
+                  <option value="Traditional Japanese wooden house.">5. Traditional Japanese wooden house.</option>
+                  <option value="Empty school hallway during golden hour.">6. Empty school hallway during golden hour.</option>
+                  <option value="Japanese train station on a rainy evening.">7. Japanese train station on a rainy evening.</option>
+                  <option value="Vintage Japanese coffee shop.">8. Vintage Japanese coffee shop.</option>
+                  <option value="Rooftop overlooking a quiet Tokyo neighborhood.">9. Rooftop overlooking a quiet Tokyo neighborhood.</option>
+                  <option value="Small countryside village with telephone poles.">10. Small countryside village with telephone poles.</option>
+                </optgroup>
+                <optgroup label="B. Cozy & Peaceful">
+                  <option value="Warm bedroom with a window overlooking the city.">11. Warm bedroom with a window overlooking the city.</option>
+                  <option value="Vintage library with wooden bookshelves.">12. Vintage library with wooden bookshelves.</option>
+                  <option value="Small apartment with warm afternoon sunlight.">13. Small apartment with warm afternoon sunlight.</option>
+                  <option value="Cozy cafe with wooden furniture.">14. Cozy cafe with wooden furniture.</option>
+                  <option value="Quiet garden surrounded by cherry blossom trees.">15. Quiet garden surrounded by cherry blossom trees.</option>
+                  <option value="Old record store filled with vinyl collections.">16. Old record store filled with vinyl collections.</option>
+                  <option value="Small art studio with paintings and sketchbooks.">17. Small art studio with paintings and sketchbooks.</option>
+                  <option value="Childhood bedroom with retro decorations.">18. Childhood bedroom with retro decorations.</option>
+                  <option value="Peaceful balcony overlooking the neighborhood.">19. Peaceful balcony overlooking the neighborhood.</option>
+                  <option value="Small bookstore during a rainy afternoon.">20. Small bookstore during a rainy afternoon.</option>
+                </optgroup>
+                <optgroup label="C. Melancholic & Lonely">
+                  <option value="Empty train platform at midnight.">21. Empty train platform at midnight.</option>
+                  <option value="Rooftop under a cloudy evening sky.">22. Rooftop under a cloudy evening sky.</option>
+                  <option value="Abandoned classroom with dusty desks.">23. Abandoned classroom with dusty desks.</option>
+                  <option value="Rainy city street with neon reflections.">24. Rainy city street with neon reflections.</option>
+                  <option value="Empty playground at sunset.">25. Empty playground at sunset.</option>
+                  <option value="Lonely bus stop during heavy rain.">26. Lonely bus stop during heavy rain.</option>
+                  <option value="Dimly lit apartment at 2 AM.">27. Dimly lit apartment at 2 AM.</option>
+                  <option value="Quiet seaside at dusk.">28. Quiet seaside at dusk.</option>
+                  <option value="Empty shopping mall after closing hours.">29. Empty shopping mall after closing hours.</option>
+                  <option value="Old pedestrian bridge overlooking the city.">30. Old pedestrian bridge overlooking the city.</option>
+                </optgroup>
+                <optgroup label="D. Urban & Street Culture">
+                  <option value="Tokyo backstreet filled with neon signs.">31. Tokyo backstreet filled with neon signs.</option>
+                  <option value="Underground subway station.">32. Underground subway station.</option>
+                  <option value="Vintage arcade game center.">33. Vintage arcade game center.</option>
+                  <option value="Japanese parking lot at night.">34. Japanese parking lot at night.</option>
+                  <option value="Small ramen shop in a narrow alley.">35. Small ramen shop in a narrow alley.</option>
+                  <option value="Retro music shop.">36. Retro music shop.</option>
+                  <option value="Street basketball court at sunset.">37. Street basketball court at sunset.</option>
+                  <option value="Convenience store parking lot.">38. Convenience store parking lot.</option>
+                  <option value="Underground music venue.">39. Underground music venue.</option>
+                  <option value="Old apartment building rooftop.">40. Old apartment building rooftop.</option>
+                </optgroup>
+                <optgroup label="E. Nature & Countryside">
+                  <option value="Small wooden cabin in the forest.">41. Small wooden cabin in the forest.</option>
+                  <option value="Countryside train station surrounded by greenery.">42. Countryside train station surrounded by greenery.</option>
+                  <option value="Riverside during golden hour.">43. Riverside during golden hour.</option>
+                  <option value="Mountain village with traditional houses.">44. Mountain village with traditional houses.</option>
+                  <option value="Small lake surrounded by autumn trees.">45. Small lake surrounded by autumn trees.</option>
+                  <option value="Flower field under a cloudy sky.">46. Flower field under a cloudy sky.</option>
+                  <option value="Quiet seaside town.">47. Quiet seaside town.</option>
+                  <option value="Forest pathway during autumn.">48. Forest pathway during autumn.</option>
+                  <option value="Traditional Japanese garden.">49. Traditional Japanese garden.</option>
+                  <option value="Rural neighborhood after rainfall.">50. Rural neighborhood after rainfall.</option>
+                </optgroup>
+              </select>
+            </div>
+
+            <div>
+              <label for="outfitSelect" class="mb-1.5 flex items-center justify-between font-vt text-xl text-lavender">
+                <span>2. Outfit Description</span>
+                <span class="text-sm text-pastelPink/70">32 Gaya</span>
+              </label>
+              <select id="outfitSelect" class="w-full rounded-lg border border-lavender/40 bg-charcoal px-3.5 py-2.5 font-sans text-sm text-white outline-none transition focus:border-pastelPink">
+                <optgroup label="A. Japanese Casual">
+                  <option value="Oversized white T-shirt, black straight-leg pants, and white sneakers.">1. Oversized white T-shirt, black straight-leg pants, and white sneakers.</option>
+                  <option value="Red zip-up hoodie, white inner shirt, and navy trousers.">2. Red zip-up hoodie, white inner shirt, and navy trousers.</option>
+                  <option value="Beige cardigan, white shirt, and brown loose-fit pants.">3. Beige cardigan, white shirt, and brown loose-fit pants.</option>
+                  <option value="Navy blue sweater, black trousers, and canvas sneakers.">4. Navy blue sweater, black trousers, and canvas sneakers.</option>
+                  <option value="Striped long-sleeve shirt, denim pants, and retro sneakers.">5. Striped long-sleeve shirt, denim pants, and retro sneakers.</option>
+                  <option value="Oversized graphic T-shirt, cargo pants, and skate shoes.">6. Oversized graphic T-shirt, cargo pants, and skate shoes.</option>
+                  <option value="Brown knit sweater, cream trousers, and loafers.">7. Brown knit sweater, cream trousers, and loafers.</option>
+                  <option value="Black hoodie, grey sweatpants, and white sneakers." selected>8. Black hoodie, grey sweatpants, and white sneakers.</option>
+                </optgroup>
+                <optgroup label="B. Vintage / 90s / Y2K">
+                  <option value="Vintage varsity jacket, white T-shirt, baggy jeans, and retro sneakers.">9. Vintage varsity jacket, white T-shirt, baggy jeans, and retro sneakers.</option>
+                  <option value="Oversized denim jacket, graphic tee, and loose-fit trousers.">10. Oversized denim jacket, graphic tee, and loose-fit trousers.</option>
+                  <option value="Brown leather jacket, black shirt, and faded denim jeans.">11. Brown leather jacket, black shirt, and faded denim jeans.</option>
+                  <option value="Retro windbreaker, cargo pants, and chunky sneakers.">12. Retro windbreaker, cargo pants, and chunky sneakers.</option>
+                  <option value="Plaid flannel shirt, plain white tee, and relaxed jeans.">13. Plaid flannel shirt, plain white tee, and relaxed jeans.</option>
+                  <option value="Vintage track jacket, wide-leg trousers, and classic sneakers.">14. Vintage track jacket, wide-leg trousers, and classic sneakers.</option>
+                  <option value="Oversized striped sweater, baggy jeans, and skate shoes.">15. Oversized striped sweater, baggy jeans, and skate shoes.</option>
+                  <option value="Color-block sweatshirt, loose denim pants, and retro trainers.">16. Color-block sweatshirt, loose denim pants, and retro trainers.</option>
+                </optgroup>
+                <optgroup label="C. Minimalist / Smart Casual">
+                  <option value="White button-up shirt, black tailored trousers, and loafers.">17. White button-up shirt, black tailored trousers, and loafers.</option>
+                  <option value="Beige oversized shirt, dark trousers, and minimalist sneakers.">18. Beige oversized shirt, dark trousers, and minimalist sneakers.</option>
+                  <option value="Black turtleneck, grey trousers, and leather shoes.">19. Black turtleneck, grey trousers, and leather shoes.</option>
+                  <option value="Cream knit sweater, brown trousers, and casual loafers.">20. Cream knit sweater, brown trousers, and casual loafers.</option>
+                  <option value="Light blue Oxford shirt, navy chinos, and white sneakers.">21. Light blue Oxford shirt, navy chinos, and white sneakers.</option>
+                  <option value="Grey cardigan, white T-shirt, and straight-leg trousers.">22. Grey cardigan, white T-shirt, and straight-leg trousers.</option>
+                </optgroup>
+                <optgroup label="D. Japanese School Style">
+                  <option value="White school shirt, navy trousers, and black school shoes.">23. White school shirt, navy trousers, and black school shoes.</option>
+                  <option value="Navy cardigan, white shirt, and grey trousers.">24. Navy cardigan, white shirt, and grey trousers.</option>
+                  <option value="Loose-fit school uniform with a dark blazer and necktie.">25. Loose-fit school uniform with a dark blazer and necktie.</option>
+                  <option value="White shirt with rolled-up sleeves, black trousers, and sneakers.">26. White shirt with rolled-up sleeves, black trousers, and sneakers.</option>
+                  <option value="Oversized knit vest, white shirt, and dark trousers.">27. Oversized knit vest, white shirt, and dark trousers.</option>
+                </optgroup>
+                <optgroup label="E. Streetwear">
+                  <option value="Oversized black hoodie, parachute pants, and chunky sneakers.">28. Oversized black hoodie, parachute pants, and chunky sneakers.</option>
+                  <option value="Graphic sweatshirt, baggy cargo pants, and skate sneakers.">29. Graphic sweatshirt, baggy cargo pants, and skate sneakers.</option>
+                  <option value="Varsity jacket, oversized tee, wide-leg jeans, and sneakers.">30. Varsity jacket, oversized tee, wide-leg jeans, and sneakers.</option>
+                  <option value="Black zip-up jacket, grey baggy pants, and retro trainers.">31. Black zip-up jacket, grey baggy pants, and retro trainers.</option>
+                  <option value="Oversized flannel, cargo trousers, and canvas sneakers.">32. Oversized flannel, cargo trousers, and canvas sneakers.</option>
+                </optgroup>
+              </select>
+            </div>
+
+            <div class="pt-2">
+              <button id="btnGenerate" type="submit" class="retro-btn w-full rounded-lg py-3.5 px-4 font-pixel text-xs tracking-wide uppercase flex items-center justify-center gap-2">
+                <span>✦</span>
+                <span>Generate Gambar</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="retro-box-soft rounded-xl p-4">
+          <div class="flex items-start gap-3">
+            <span class="text-pastelPink text-lg mt-0.5">⚡</span>
+            <div class="font-vt text-lg leading-snug text-lavender/85">
+              <p class="text-white">Mode Render Terhubung ke Cloudflare Worker</p>
+              <p class="text-white/60">
+                API Key aman di Worker Secrets. Jika Worker gagal/timeout, otomatis fallback ke <strong>Canvas Mode 4:5</strong>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-7 flex flex-col gap-5">
+        <div class="retro-box rounded-xl p-5 sm:p-6">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="flex items-center gap-2 font-pixel text-xs text-lavender">
+              <span>▸</span>
+              <span>PREVIEW HASIL (4:5)</span>
+            </h2>
+            <span id="statusBadge" class="rounded border border-lavender/40 bg-surface px-2.5 py-0.5 font-vt text-lg text-lavender">
+              Siap Generate
+            </span>
+          </div>
+
+          <div class="relative mx-auto w-full max-w-[460px] overflow-hidden rounded-lg border-2 border-lavender/60 bg-charcoal shadow-[0_0_25px_rgba(0,0,0,0.6)] aspect-[4/5] flex items-center justify-center">
+            <div id="emptyState" class="flex flex-col items-center justify-center p-6 text-center">
+              <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-xl border-2 border-dashed border-pastelPink/60 bg-pastelPink/10 text-3xl">🎮</div>
+              <p class="font-pixel text-[11px] leading-relaxed text-pastelPink mb-2">MENUNGGU ADEGAN</p>
+              <p class="font-vt text-xl text-lavender/70 max-w-xs">
+                Pilih lokasi, outfit, lalu masukkan nama karakter & dialog. Tekan <span class="text-white">Generate Gambar</span> untuk merender!
+              </p>
+            </div>
+
+            <div id="loadingState" class="absolute inset-0 z-20 hidden flex-col items-center justify-center bg-charcoal/95 p-6 text-center">
+              <div class="scanlines absolute inset-0"></div>
+              <div class="relative z-10 flex flex-col items-center">
+                <div class="mb-4 flex items-center gap-2">
+                  <span class="pixel-dot h-3.5 w-3.5 bg-pastelPink shadow-[0_0_10px_#f5b7d2]"></span>
+                  <span class="pixel-dot h-3.5 w-3.5 bg-lavender shadow-[0_0_10px_#cbb4f6]"></span>
+                  <span class="pixel-dot h-3.5 w-3.5 bg-pastelPink shadow-[0_0_10px_#f5b7d2]"></span>
+                </div>
+                <p class="font-pixel text-xs text-white mb-2">MERENDER PIXEL ART...</p>
+                <p class="font-vt text-xl text-lavender/80">Menyusun pencahayaan & kotak dialog 16-bit</p>
+              </div>
+            </div>
+
+            <img id="resultImage" alt="Hasil Pixel RPG Dialogue Scene" class="hidden h-full w-full object-cover" />
+          </div>
+
+          <div class="mx-auto mt-4 flex w-full max-w-[460px]">
+            <button id="btnDownload" type="button" disabled class="retro-btn-secondary w-full rounded-lg py-2.5 px-4 font-vt text-xl disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+              <span>⬇</span>
+              <span>Unduh Gambar (PNG)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="retro-box-soft rounded-xl p-5">
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <h3 class="font-pixel text-[10px] text-pastelPink">RIWAYAT SESI (GALERI)</h3>
+            <div class="flex items-center gap-3">
+              <span id="historyCount" class="font-vt text-lg text-lavender/70">0 gambar</span>
+              <button id="btnClearHistory" type="button" class="font-vt text-base text-rose-300/80 hover:text-rose-200 underline">
+                Hapus
+              </button>
+            </div>
+          </div>
+          <div id="historyGrid" class="flex gap-3 overflow-x-auto pb-2">
+            <p id="historyEmpty" class="font-vt text-lg text-white/40 py-2">
+              Gambar yang baru saja kamu buat akan muncul di sini.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <canvas id="fallbackCanvas" width="800" height="1000" class="hidden"></canvas>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Isi URL penuh Worker jika di-host terpisah di GitHub Pages:
+      // const WORKER_API_URL = "https://nama-worker.username.workers.dev/api/generate";
+      const WORKER_API_URL = "/api/generate";
+      const REQUEST_TIMEOUT_MS = 25000;
+
+      const QUICK_QUOTES = [
+        "life after breakup is fucking bulshit",
+        "malam ini hujan lagi, dan aku masih memikirkanmu.",
+        "semua terasa begitu cepat, aku hanya ingin berhenti sejenak.",
+        "kadang pulang ke tempat yang sama tidak lagi terasa sama.",
+        "terima kasih sudah pernah menjadi bagian dari cerita ini."
+      ];
+
+      const elForm = document.getElementById('generatorForm');
+      const elCharName = document.getElementById('charName');
+      const elCharQuote = document.getElementById('charQuote');
+      const elQuoteCount = document.getElementById('quoteCount');
+      const elBgSelect = document.getElementById('bgSelect');
+      const elOutfitSelect = document.getElementById('outfitSelect');
+      const elBtnGenerate = document.getElementById('btnGenerate');
+      const elBtnRandomizeTop = document.getElementById('btnRandomizeTop');
+      const elBtnQuickQuote = document.getElementById('btnQuickQuote');
+      const elBtnDownload = document.getElementById('btnDownload');
+      const elBtnClearHistory = document.getElementById('btnClearHistory');
+      const elEmptyState = document.getElementById('emptyState');
+      const elLoadingState = document.getElementById('loadingState');
+      const elResultImage = document.getElementById('resultImage');
+      const elStatusBadge = document.getElementById('statusBadge');
+      const elHistoryGrid = document.getElementById('historyGrid');
+      const elHistoryCount = document.getElementById('historyCount');
+      const elToast = document.getElementById('toast');
+      const elToastMessage = document.getElementById('toastMessage');
+      const elCanvas = document.getElementById('fallbackCanvas');
+
+      let currentImageUrl = '';
+      const sessionHistory = [];
+      let toastTimer = null;
+
+      function showToast(message) {
+        elToastMessage.textContent = message;
+        elToast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => elToast.classList.add('hidden'), 3200);
+      }
+
+      function updateQuoteCount() {
+        elQuoteCount.textContent = `${elCharQuote.value.length}/180`;
+      }
+
+      function buildPrompt() {
+        const name = elCharName.value.trim() || 'unknown';
+        const quote = elCharQuote.value.trim() || '...';
+        const bg = elBgSelect.value;
+        const outfit = elOutfitSelect.value;
+
+        return `Create a nostalgic 2D pixel art RPG dialogue scene, inspired by classic indie pixel art story games. Single continuous frame with NO split screen and NO duplicated panels.
+
+SCENE:
+A beautifully detailed pixel art environment featuring: ${bg} Include atmospheric lighting, rich environmental details, carefully designed furniture, objects, and scenery that create a nostalgic and immersive 16-bit atmosphere.
+
+CHARACTER:
+A single young anime-inspired pixel art character standing naturally in the environment. Wearing ${outfit} with a calm, thoughtful facial expression. Full-body character, positioned on the right side of the scene.
+
+DIALOGUE BOX:
+A large classic RPG dialogue box positioned across the upper-middle portion of the screen.
+Dark charcoal background, thin pastel pink and lavender pixel borders, subtle glowing edges, retro video game UI design, with a small downward indicator triangle on the bottom right inside the box.
+
+Inside the dialogue box:
+Character Name: "${name}"
+Dialogue: "${quote}"
+
+TEXT REQUIREMENTS:
+Render the character name and quote exactly as written. Use a readable retro pixel font, similar to classic 16-bit RPG games. Preserve correct spelling, punctuation, and quotation marks.
+
+ART STYLE:
+High-quality 2D pixel art, 16-bit retro RPG aesthetic, nostalgic indie game atmosphere, detailed pixel textures, cinematic composition, warm ambient lighting, subtle film grain, authentic video game screenshot appearance.
+
+COMPOSITION:
+Vertical 4:5 aspect ratio. The dialogue box must be clearly visible, with the character and background remaining visible underneath. No additional text, no watermark, no split screen.`;
+      }
+
+      function randomizeScene() {
+        const bgOptions = elBgSelect.querySelectorAll('option');
+        const outfitOptions = elOutfitSelect.querySelectorAll('option');
+        elBgSelect.selectedIndex = Math.floor(Math.random() * bgOptions.length);
+        elOutfitSelect.selectedIndex = Math.floor(Math.random() * outfitOptions.length);
+        elCharQuote.value = QUICK_QUOTES[Math.floor(Math.random() * QUICK_QUOTES.length)];
+        updateQuoteCount();
+        showToast('Adegan berhasil diacak!');
+      }
+
+      function renderHistory() {
+        elHistoryCount.textContent = `${sessionHistory.length} gambar`;
+        elHistoryGrid.innerHTML = '';
+
+        if (sessionHistory.length === 0) {
+          const p = document.createElement('p');
+          p.className = 'font-vt text-lg text-white/40 py-2';
+          p.textContent = 'Gambar yang baru saja kamu buat akan muncul di sini.';
+          elHistoryGrid.appendChild(p);
+          return;
+        }
+
+        sessionHistory.forEach((item, index) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'group relative h-24 w-20 flex-shrink-0 overflow-hidden rounded-lg border border-lavender/50 bg-charcoal transition hover:border-pastelPink hover:scale-105';
+          card.title = `${item.name} - ${item.bg}`;
+
+          const img = document.createElement('img');
+          img.src = item.url;
+          img.alt = `Riwayat ${index + 1}`;
+          img.className = 'h-full w-full object-cover';
+          card.appendChild(img);
+
+          card.addEventListener('click', () => {
+            currentImageUrl = item.url;
+            elResultImage.src = item.url;
+            elResultImage.classList.remove('hidden');
+            elEmptyState.classList.add('hidden');
+            elBtnDownload.disabled = false;
+            showToast(`Menampilkan riwayat #${index + 1}`);
+          });
+          elHistoryGrid.appendChild(card);
+        });
+      }
+
+      function wrapText(ctx, text, maxWidth) {
+        const words = text.split(' ');
+        const lines = [];
+        let current = '';
+        for (const word of words) {
+          const test = current ? `${current} ${word}` : word;
+          if (ctx.measureText(test).width > maxWidth && current) {
+            lines.push(current);
+            current = word;
+          } else {
+            current = test;
+          }
+        }
+        if (current) lines.push(current);
+        return lines;
+      }
+
+      function pickOutfitColors(outfitText) {
+        const t = outfitText.toLowerCase();
+        let top = '#2b2d42', pants = '#4a4e69', shoes = '#edf2f4';
+        if (t.includes('white t-shirt') || t.includes('white button') || t.includes('white school') || t.includes('white shirt')) top = '#e9ecef';
+        else if (t.includes('red')) top = '#c13b4b';
+        else if (t.includes('beige') || t.includes('cream')) top = '#d8c3a5';
+        else if (t.includes('navy')) top = '#1d3557';
+        else if (t.includes('brown')) top = '#6f4e37';
+        else if (t.includes('light blue')) top = '#72a8d8';
+        else if (t.includes('grey')) top = '#6c757d';
+        else if (t.includes('black')) top = '#22222b';
+        else if (t.includes('varsity')) top = '#8d2f3c';
+        else if (t.includes('denim jacket')) top = '#3d5a80';
+
+        if (t.includes('black straight') || t.includes('black trousers')) pants = '#1d1e26';
+        else if (t.includes('navy trousers') || t.includes('navy chinos')) pants = '#1d2d44';
+        else if (t.includes('brown loose') || t.includes('brown trousers')) pants = '#5c4033';
+        else if (t.includes('jeans') || t.includes('denim pants')) pants = '#385170';
+        else if (t.includes('grey sweatpants') || t.includes('grey trousers') || t.includes('grey baggy')) pants = '#767b87';
+        else if (t.includes('cream trousers')) pants = '#ddd0b8';
+        else if (t.includes('cargo')) pants = '#4b5842';
+
+        if (t.includes('black school') || t.includes('loafers') || t.includes('leather shoes')) shoes = '#232024';
+        return { top, pants, shoes };
+      }
+
+      function renderCanvasFallback() {
+        const ctx = elCanvas.getContext('2d');
+        const W = elCanvas.width, H = elCanvas.height;
+        const bgText = elBgSelect.value.toLowerCase();
+        const name = (elCharName.value.trim() || 'unknown').slice(0, 24);
+        const quote = `"${(elCharQuote.value.trim() || '...').slice(0, 160)}"`;
+        const outfitColors = pickOutfitColors(elOutfitSelect.value);
+
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        if (bgText.includes('sunset') || bgText.includes('golden hour')) {
+          sky.addColorStop(0, '#3a224d'); sky.addColorStop(0.45, '#b85d6b'); sky.addColorStop(0.75, '#e89d6b'); sky.addColorStop(1, '#261c2c');
+        } else if (bgText.includes('forest') || bgText.includes('garden') || bgText.includes('countryside') || bgText.includes('lake')) {
+          sky.addColorStop(0, '#1e353f'); sky.addColorStop(0.5, '#3b5c58'); sky.addColorStop(1, '#182624');
+        } else if (bgText.includes('rain') || bgText.includes('midnight') || bgText.includes('2 am') || bgText.includes('night') || bgText.includes('neon')) {
+          sky.addColorStop(0, '#101426'); sky.addColorStop(0.55, '#1d2742'); sky.addColorStop(1, '#141724');
+        } else {
+          sky.addColorStop(0, '#221d33'); sky.addColorStop(0.55, '#392f4d'); sky.addColorStop(1, '#191624');
+        }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = 'rgba(255, 224, 178, 0.08)';
+        for (let i = 0; i < 6; i++) ctx.fillRect(40 + i * 130, 120 + (i % 2) * 30, 90, 420);
+
+        ctx.fillStyle = '#252130';
+        ctx.fillRect(0, 740, W, 260);
+        ctx.strokeStyle = 'rgba(203, 180, 246, 0.14)';
+        ctx.lineWidth = 2;
+        for (let y = 760; y < H; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        for (let x = 0; x <= W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 740); ctx.lineTo(x + (x - W / 2) * 0.4, H); ctx.stroke(); }
+
+        ctx.fillStyle = '#1b1826';
+        ctx.fillRect(60, 500, 180, 240);
+        ctx.fillStyle = '#332c45';
+        ctx.fillRect(72, 516, 156, 20); ctx.fillRect(72, 566, 156, 20); ctx.fillRect(72, 616, 156, 20);
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 5; col++) {
+            const colors = ['#f5b7d2', '#cbb4f6', '#72a8d8', '#e8a87c', '#7bc47f'];
+            ctx.fillStyle = colors[(row + col) % colors.length];
+            ctx.fillRect(82 + col * 28, 492 + row * 50, 18, 24);
+          }
+        }
+
+        const glow = ctx.createRadialGradient(400, 110, 10, 400, 110, 220);
+        glow.addColorStop(0, 'rgba(255, 225, 168, 0.38)');
+        glow.addColorStop(1, 'rgba(255, 225, 168, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(150, 0, 500, 350);
+        ctx.fillStyle = '#181520'; ctx.fillRect(398, 0, 4, 90);
+        ctx.fillStyle = '#ffd996'; ctx.fillRect(376, 90, 48, 18);
+
+        if (bgText.includes('rain') || bgText.includes('midnight') || bgText.includes('rainfall')) {
+          ctx.strokeStyle = 'rgba(180, 210, 255, 0.32)';
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 65; i++) {
+            const rx = (i * 97) % W, ry = (i * 61) % 720;
+            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 14, ry + 34); ctx.stroke();
+          }
+        }
+
+        const px = 8, cx = 560, cy = 580;
+        const drawPx = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(cx + x * px, cy + y * px, w * px, h * px); };
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fillRect(cx - 2 * px, cy + 33 * px, 14 * px, 3 * px);
+        drawPx(1, 0, 8, 2, '#2d2938'); drawPx(0, 2, 10, 2, '#3c374b');
+        drawPx(2, 4, 6, 5, '#f2c8a2'); drawPx(3, 6, 1, 1, '#1a1721'); drawPx(6, 6, 1, 1, '#1a1721');
+        drawPx(1, 9, 8, 11, outfitColors.top); drawPx(-1, 10, 2, 9, outfitColors.top); drawPx(9, 10, 2, 9, outfitColors.top);
+        drawPx(-1, 19, 2, 2, '#f2c8a2'); drawPx(9, 19, 2, 2, '#f2c8a2');
+        drawPx(1, 20, 3, 11, outfitColors.pants); drawPx(6, 20, 3, 11, outfitColors.pants);
+        drawPx(0, 31, 4, 2, outfitColors.shoes); drawPx(6, 31, 4, 2, outfitColors.shoes);
+
+        const bx = 48, by = 185, bw = W - 96, bh = 250;
+        ctx.save();
+        ctx.shadowColor = 'rgba(203, 180, 246, 0.45)'; ctx.shadowBlur = 22;
+        ctx.fillStyle = 'rgba(22, 20, 30, 0.94)'; ctx.fillRect(bx, by, bw, bh);
+        ctx.restore();
+
+        ctx.strokeStyle = '#f5b7d2'; ctx.lineWidth = 5; ctx.strokeRect(bx, by, bw, bh);
+        ctx.strokeStyle = '#cbb4f6'; ctx.lineWidth = 2; ctx.strokeRect(bx + 7, by + 7, bw - 14, bh - 14);
+
+        ctx.fillStyle = '#f5b7d2';
+        ctx.font = 'bold 28px "Press Start 2P", monospace';
+        ctx.fillText(name, bx + 34, by + 62);
+
+        ctx.fillStyle = '#f8f5ff';
+        ctx.font = '38px "VT323", monospace';
+        const lines = wrapText(ctx, quote, bw - 72);
+        lines.slice(0, 3).forEach((line, idx) => ctx.fillText(line, bx + 34, by + 122 + idx * 44));
+
+        ctx.fillStyle = '#f5b7d2';
+        ctx.beginPath();
+        ctx.moveTo(bx + bw - 48, by + bh - 34);
+        ctx.lineTo(bx + bw - 28, by + bh - 34);
+        ctx.lineTo(bx + bw - 38, by + bh - 20);
+        ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = 'rgba(0,0,0,0.08)';
+        for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+
+        return elCanvas.toDataURL('image/png');
+      }
+
+      async function generateViaWorker(promptText) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+        try {
+          const res = await fetch(WORKER_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({ prompt: promptText, aspectRatio: '4:5' })
+          });
+
+          if (!res.ok) {
+            const errText = await res.text().catch(() => '');
+            throw new Error(`Worker HTTP ${res.status}: ${errText}`);
+          }
+
+          const data = await res.json();
+          if (data.imageUrl) return data.imageUrl;
+          if (data.data?.[0]?.url) return data.data[0].url;
+          if (data.data?.[0]?.b64_json) return `data:image/png;base64,${data.data[0].b64_json}`;
+          throw new Error('Format respons gambar tidak dikenali.');
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      elCharQuote.addEventListener('input', updateQuoteCount);
+      elBtnRandomizeTop.addEventListener('click', randomizeScene);
+
+      elBtnQuickQuote.addEventListener('click', () => {
+        const current = elCharQuote.value.trim();
+        const filtered = QUICK_QUOTES.filter(q => q !== current);
+        elCharQuote.value = filtered[Math.floor(Math.random() * filtered.length)] || QUICK_QUOTES[0];
+        updateQuoteCount();
+      });
+
+      elBtnClearHistory.addEventListener('click', () => {
+        sessionHistory.length = 0;
+        renderHistory();
+        showToast('Riwayat sesi dihapus.');
+      });
+
+      elBtnDownload.addEventListener('click', async () => {
+        if (!currentImageUrl) return;
+        const safeName = (elCharName.value.trim() || 'pixel-rpg').replace(/[^a-z0-9-_]/gi, '_').toLowerCase();
+        const filename = `pixel-rpg-${safeName}.png`;
+
+        try {
+          const res = await fetch(currentImageUrl);
+          const blob = await res.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+          showToast('Gambar sedang diunduh!');
+        } catch {
+          window.open(currentImageUrl, '_blank', 'noopener,noreferrer');
+          showToast('Membuka gambar di tab baru untuk disimpan.');
+        }
+      });
+
+      elForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const promptText = buildPrompt();
+
+        elBtnGenerate.disabled = true;
+        elBtnDownload.disabled = true;
+        elLoadingState.classList.remove('hidden');
+        elLoadingState.classList.add('flex');
+        elStatusBadge.textContent = 'Merender...';
+        elStatusBadge.className = 'rounded border border-pastelPink bg-pastelPink/15 px-2.5 py-0.5 font-vt text-lg text-pastelPink';
+
+        let imageUrl = '';
+        let usedFallback = false;
+
+        try {
+          imageUrl = await generateViaWorker(promptText);
+        } catch (err) {
+          console.warn('Worker gagal/timeout, pakai Canvas Fallback:', err);
+          usedFallback = true;
+          imageUrl = renderCanvasFallback();
+        }
+
+        currentImageUrl = imageUrl;
+        elResultImage.src = imageUrl;
+        elResultImage.classList.remove('hidden');
+        elEmptyState.classList.add('hidden');
+        elBtnDownload.disabled = false;
+
+        if (usedFallback) {
+          elStatusBadge.textContent = 'Selesai (Canvas Mode)';
+          elStatusBadge.className = 'rounded border border-amber-400/50 bg-amber-400/15 px-2.5 py-0.5 font-vt text-lg text-amber-300';
+          showToast('Worker gagal/offline — dirender dengan Canvas Mode 4:5.');
+        } else {
+          elStatusBadge.textContent = 'Selesai (AI Render)';
+          elStatusBadge.className = 'rounded border border-emerald-400/50 bg-emerald-400/15 px-2.5 py-0.5 font-vt text-lg text-emerald-300';
+          showToast('Adegan pixel art AI berhasil dibuat!');
+        }
+
+        sessionHistory.unshift({
+          url: imageUrl,
+          name: elCharName.value.trim() || 'unknown',
+          bg: elBgSelect.value
+        });
+        if (sessionHistory.length > 10) sessionHistory.pop();
+        renderHistory();
+
+        elBtnGenerate.disabled = false;
+        elLoadingState.classList.add('hidden');
+        elLoadingState.classList.remove('flex');
+      });
+
+      updateQuoteCount();
+      renderHistory();
+    });
+  </script>
+</body>
+</html>
