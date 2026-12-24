@@ -584,105 +584,173 @@ Vertical 4:5 aspect ratio. The dialogue box must be clearly visible, with the ch
       }
 
       function renderCanvasFallback() {
-        const ctx = elCanvas.getContext('2d');
-        const W = elCanvas.width, H = elCanvas.height;
-        const bgText = elBgSelect.value.toLowerCase();
-        const name = (elCharName.value.trim() || 'unknown').slice(0, 24);
-        const quote = `"${(elCharQuote.value.trim() || '...').slice(0, 160)}"`;
-        const outfitColors = pickOutfitColors(elOutfitSelect.value);
+  const ctx = elCanvas.getContext('2d');
+  const W = elCanvas.width, H = elCanvas.height;
+  const bgText = elBgSelect.value.toLowerCase();
+  const name = (elCharName.value.trim() || 'unknown').slice(0, 24);
+  const quote = `"${(elCharQuote.value.trim() || '...').slice(0, 160)}"`;
+  const outfitColors = pickOutfitColors(elOutfitSelect.value);
 
-        const sky = ctx.createLinearGradient(0, 0, 0, H);
-        if (bgText.includes('sunset') || bgText.includes('golden hour')) {
-          sky.addColorStop(0, '#3a224d'); sky.addColorStop(0.45, '#b85d6b'); sky.addColorStop(0.75, '#e89d6b'); sky.addColorStop(1, '#261c2c');
-        } else if (bgText.includes('forest') || bgText.includes('garden') || bgText.includes('countryside') || bgText.includes('lake')) {
-          sky.addColorStop(0, '#1e353f'); sky.addColorStop(0.5, '#3b5c58'); sky.addColorStop(1, '#182624');
-        } else if (bgText.includes('rain') || bgText.includes('midnight') || bgText.includes('2 am') || bgText.includes('night') || bgText.includes('neon')) {
-          sky.addColorStop(0, '#101426'); sky.addColorStop(0.55, '#1d2742'); sky.addColorStop(1, '#141724');
-        } else {
-          sky.addColorStop(0, '#221d33'); sky.addColorStop(0.55, '#392f4d'); sky.addColorStop(1, '#191624');
-        }
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, H);
+  // 1. Langit & atmosfer bertingkat
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  if (bgText.includes('sunset') || bgText.includes('golden hour')) {
+    sky.addColorStop(0, '#2a183b'); sky.addColorStop(0.45, '#9e4c63'); sky.addColorStop(0.78, '#eb9f6a'); sky.addColorStop(1, '#1f1726');
+  } else if (bgText.includes('forest') || bgText.includes('garden') || bgText.includes('countryside') || bgText.includes('lake')) {
+    sky.addColorStop(0, '#14262e'); sky.addColorStop(0.55, '#2d4c4b'); sky.addColorStop(1, '#121d1c');
+  } else if (bgText.includes('rain') || bgText.includes('midnight') || bgText.includes('2 am') || bgText.includes('night') || bgText.includes('neon')) {
+    sky.addColorStop(0, '#0b0e1c'); sky.addColorStop(0.55, '#19223b'); sky.addColorStop(1, '#101320');
+  } else {
+    sky.addColorStop(0, '#191529'); sky.addColorStop(0.55, '#312744'); sky.addColorStop(1, '#14111d');
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
 
-        ctx.fillStyle = 'rgba(255, 224, 178, 0.08)';
-        for (let i = 0; i < 6; i++) ctx.fillRect(40 + i * 130, 120 + (i % 2) * 30, 90, 420);
+  // 2. Siluet kota / jendela dengan depth blur tipis
+  ctx.fillStyle = 'rgba(255, 224, 190, 0.06)';
+  for (let i = 0; i < 7; i++) {
+    const h = 280 + ((i * 53) % 160);
+    ctx.fillRect(20 + i * 115, 520 - h * 0.35, 92, h);
+  }
 
-        ctx.fillStyle = '#252130';
-        ctx.fillRect(0, 740, W, 260);
-        ctx.strokeStyle = 'rgba(203, 180, 246, 0.14)';
-        ctx.lineWidth = 2;
-        for (let y = 760; y < H; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-        for (let x = 0; x <= W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 740); ctx.lineTo(x + (x - W / 2) * 0.4, H); ctx.stroke(); }
+  // 3. Lantai + pantulan cahaya lembut
+  const floorGrad = ctx.createLinearGradient(0, 720, 0, H);
+  floorGrad.addColorStop(0, '#241f31');
+  floorGrad.addColorStop(1, '#110f18');
+  ctx.fillStyle = floorGrad;
+  ctx.fillRect(0, 720, W, H - 720);
 
-        ctx.fillStyle = '#1b1826';
-        ctx.fillRect(60, 500, 180, 240);
-        ctx.fillStyle = '#332c45';
-        ctx.fillRect(72, 516, 156, 20); ctx.fillRect(72, 566, 156, 20); ctx.fillRect(72, 616, 156, 20);
-        for (let row = 0; row < 3; row++) {
-          for (let col = 0; col < 5; col++) {
-            const colors = ['#f5b7d2', '#cbb4f6', '#72a8d8', '#e8a87c', '#7bc47f'];
-            ctx.fillStyle = colors[(row + col) % colors.length];
-            ctx.fillRect(82 + col * 28, 492 + row * 50, 18, 24);
-          }
-        }
+  ctx.strokeStyle = 'rgba(245, 183, 210, 0.12)';
+  ctx.lineWidth = 1.5;
+  for (let x = -120; x <= W + 120; x += 90) {
+    ctx.beginPath();
+    ctx.moveTo(x, 720);
+    ctx.lineTo(W / 2 + (x - W / 2) * 1.45, H);
+    ctx.stroke();
+  }
 
-        const glow = ctx.createRadialGradient(400, 110, 10, 400, 110, 220);
-        glow.addColorStop(0, 'rgba(255, 225, 168, 0.38)');
-        glow.addColorStop(1, 'rgba(255, 225, 168, 0)');
-        ctx.fillStyle = glow;
-        ctx.fillRect(150, 0, 500, 350);
-        ctx.fillStyle = '#181520'; ctx.fillRect(398, 0, 4, 90);
-        ctx.fillStyle = '#ffd996'; ctx.fillRect(376, 90, 48, 18);
+  // 4. Rak & prop dengan highlight tepi
+  ctx.fillStyle = '#171422';
+  ctx.fillRect(54, 485, 192, 255);
+  ctx.strokeStyle = 'rgba(203, 180, 246, 0.25)';
+  ctx.strokeRect(54, 485, 192, 255);
 
-        if (bgText.includes('rain') || bgText.includes('midnight') || bgText.includes('rainfall')) {
-          ctx.strokeStyle = 'rgba(180, 210, 255, 0.32)';
-          ctx.lineWidth = 2;
-          for (let i = 0; i < 65; i++) {
-            const rx = (i * 97) % W, ry = (i * 61) % 720;
-            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 14, ry + 34); ctx.stroke();
-          }
-        }
+  for (let row = 0; row < 3; row++) {
+    const sy = 532 + row * 56;
+    ctx.fillStyle = '#2d263d';
+    ctx.fillRect(66, sy, 168, 12);
+    for (let col = 0; col < 6; col++) {
+      const palette = ['#f5b7d2', '#cbb4f6', '#72a8d8', '#e8a87c', '#7bc47f', '#e5d49f'];
+      ctx.fillStyle = palette[(row * 2 + col) % palette.length];
+      ctx.fillRect(74 + col * 26, sy - 34, 18, 34);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(74 + col * 26, sy - 34, 4, 34);
+    }
+  }
 
-        const px = 8, cx = 560, cy = 580;
-        const drawPx = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(cx + x * px, cy + y * px, w * px, h * px); };
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fillRect(cx - 2 * px, cy + 33 * px, 14 * px, 3 * px);
-        drawPx(1, 0, 8, 2, '#2d2938'); drawPx(0, 2, 10, 2, '#3c374b');
-        drawPx(2, 4, 6, 5, '#f2c8a2'); drawPx(3, 6, 1, 1, '#1a1721'); drawPx(6, 6, 1, 1, '#1a1721');
-        drawPx(1, 9, 8, 11, outfitColors.top); drawPx(-1, 10, 2, 9, outfitColors.top); drawPx(9, 10, 2, 9, outfitColors.top);
-        drawPx(-1, 19, 2, 2, '#f2c8a2'); drawPx(9, 19, 2, 2, '#f2c8a2');
-        drawPx(1, 20, 3, 11, outfitColors.pants); drawPx(6, 20, 3, 11, outfitColors.pants);
-        drawPx(0, 31, 4, 2, outfitColors.shoes); drawPx(6, 31, 4, 2, outfitColors.shoes);
+  // 5. Lampu gantung + volumetric glow
+  const glow = ctx.createRadialGradient(400, 105, 8, 400, 110, 270);
+  glow.addColorStop(0, 'rgba(255, 228, 178, 0.42)');
+  glow.addColorStop(0.5, 'rgba(245, 183, 210, 0.10)');
+  glow.addColorStop(1, 'rgba(255, 228, 178, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(100, 0, 600, 420);
 
-        const bx = 48, by = 185, bw = W - 96, bh = 250;
-        ctx.save();
-        ctx.shadowColor = 'rgba(203, 180, 246, 0.45)'; ctx.shadowBlur = 22;
-        ctx.fillStyle = 'rgba(22, 20, 30, 0.94)'; ctx.fillRect(bx, by, bw, bh);
-        ctx.restore();
+  ctx.fillStyle = '#14111c';
+  ctx.fillRect(398, 0, 4, 92);
+  ctx.fillStyle = '#ffe2a8';
+  ctx.fillRect(374, 92, 52, 18);
 
-        ctx.strokeStyle = '#f5b7d2'; ctx.lineWidth = 5; ctx.strokeRect(bx, by, bw, bh);
-        ctx.strokeStyle = '#cbb4f6'; ctx.lineWidth = 2; ctx.strokeRect(bx + 7, by + 7, bw - 14, bh - 14);
+  // 6. Hujan diagonal (jika suasana hujan/malam)
+  if (bgText.includes('rain') || bgText.includes('midnight') || bgText.includes('rainfall')) {
+    ctx.strokeStyle = 'rgba(195, 220, 255, 0.25)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 80; i++) {
+      const rx = (i * 89) % W;
+      const ry = (i * 57) % 760;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 12, ry + 30);
+      ctx.stroke();
+    }
+  }
 
-        ctx.fillStyle = '#f5b7d2';
-        ctx.font = 'bold 28px "Press Start 2P", monospace';
-        ctx.fillText(name, bx + 34, by + 62);
+  // 7. Karakter dengan rim light & bayangan
+  const px = 8, cx = 556, cy = 576;
+  const drawPx = (x, y, w, h, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(cx + x * px, cy + y * px, w * px, h * px);
+  };
 
-        ctx.fillStyle = '#f8f5ff';
-        ctx.font = '38px "VT323", monospace';
-        const lines = wrapText(ctx, quote, bw - 72);
-        lines.slice(0, 3).forEach((line, idx) => ctx.fillText(line, bx + 34, by + 122 + idx * 44));
+  const shadowGrad = ctx.createRadialGradient(cx + 5 * px, cy + 34 * px, 6, cx + 5 * px, cy + 34 * px, 90);
+  shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
+  shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = shadowGrad;
+  ctx.fillRect(cx - 40, cy + 31 * px, 180, 48);
 
-        ctx.fillStyle = '#f5b7d2';
-        ctx.beginPath();
-        ctx.moveTo(bx + bw - 48, by + bh - 34);
-        ctx.lineTo(bx + bw - 28, by + bh - 34);
-        ctx.lineTo(bx + bw - 38, by + bh - 20);
-        ctx.closePath(); ctx.fill();
+  drawPx(1, 0, 8, 2, '#2b2638');
+  drawPx(0, 2, 10, 2, '#3d364f');
+  drawPx(1, 2, 2, 1, 'rgba(245,183,210,0.45)'); // rim light rambut
+  drawPx(2, 4, 6, 5, '#f2c8a2');
+  drawPx(7, 4, 1, 5, '#d8a47f'); // shading sisi kanan wajah
+  drawPx(3, 6, 1, 1, '#1a1721');
+  drawPx(6, 6, 1, 1, '#1a1721');
 
-        ctx.fillStyle = 'rgba(0,0,0,0.08)';
-        for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+  drawPx(1, 9, 8, 11, outfitColors.top);
+  drawPx(7, 9, 2, 11, 'rgba(0,0,0,0.22)'); // shading baju
+  drawPx(-1, 10, 2, 9, outfitColors.top);
+  drawPx(9, 10, 2, 9, outfitColors.top);
+  drawPx(-1, 19, 2, 2, '#f2c8a2');
+  drawPx(9, 19, 2, 2, '#f2c8a2');
+  drawPx(1, 20, 3, 11, outfitColors.pants);
+  drawPx(6, 20, 3, 11, outfitColors.pants);
+  drawPx(0, 31, 4, 2, outfitColors.shoes);
+  drawPx(6, 31, 4, 2, outfitColors.shoes);
 
-        return elCanvas.toDataURL('image/png');
-      }
+  // 8. Kotak dialog RPG
+  const bx = 48, by = 185, bw = W - 96, bh = 250;
+  ctx.save();
+  ctx.shadowColor = 'rgba(203, 180, 246, 0.45)';
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = 'rgba(20, 18, 28, 0.94)';
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.restore();
+
+  ctx.strokeStyle = '#f5b7d2';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(bx, by, bw, bh);
+  ctx.strokeStyle = '#cbb4f6';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(bx + 7, by + 7, bw - 14, bh - 14);
+
+  ctx.fillStyle = '#f5b7d2';
+  ctx.font = 'bold 28px "Press Start 2P", monospace';
+  ctx.fillText(name, bx + 34, by + 62);
+
+  ctx.fillStyle = '#f8f5ff';
+  ctx.font = '38px "VT323", monospace';
+  const lines = wrapText(ctx, quote, bw - 72);
+  lines.slice(0, 3).forEach((line, idx) => ctx.fillText(line, bx + 34, by + 122 + idx * 44));
+
+  ctx.fillStyle = '#f5b7d2';
+  ctx.beginPath();
+  ctx.moveTo(bx + bw - 48, by + bh - 34);
+  ctx.lineTo(bx + bw - 28, by + bh - 34);
+  ctx.lineTo(bx + bw - 38, by + bh - 20);
+  ctx.closePath();
+  ctx.fill();
+
+  // 9. Vignette halus + scanline
+  const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.28, W / 2, H / 2, W * 0.78);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.07)';
+  for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+
+  return elCanvas.toDataURL('image/png');
+}
 
       async function generateViaWorker(promptText) {
         const controller = new AbortController();
