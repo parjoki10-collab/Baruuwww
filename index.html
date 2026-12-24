@@ -124,18 +124,18 @@
       <div>
         <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-pastelPink/50 bg-pastelPink/10 px-3 py-1">
           <span class="h-2 w-2 rounded-full bg-pastelPink shadow-[0_0_8px_#f5b7d2]"></span>
-          <span class="font-pixel text-[9px] uppercase tracking-wider text-pastelPink">Upload & Drag Text Engine</span>
+          <span class="font-pixel text-[9px] uppercase tracking-wider text-pastelPink">Upload & Drag Box Engine</span>
         </div>
         <h1 class="font-pixel text-base leading-relaxed text-white sm:text-xl" style="text-shadow: 0 0 12px rgba(203,180,246,0.45);">
           Pixel RPG Dialogue Scene Generator
         </h1>
         <p class="mt-1 font-vt text-xl text-lavender/80 sm:text-2xl">
-          Upload gambar referensi sendiri, lalu geser posisi nama & quote di dalam kotak dialog pixel 4:5.
+          Upload gambar referensi sendiri, lalu geser kotak dialog pixel 4:5 (isi nama & quote terkunci).
         </p>
       </div>
-      <button id="btnResetTextPos" type="button" class="retro-btn-secondary flex items-center gap-2 rounded-lg px-4 py-2.5 font-vt text-xl tracking-wide">
+      <button id="btnResetBoxPos" type="button" class="retro-btn-secondary flex items-center gap-2 rounded-lg px-4 py-2.5 font-vt text-xl tracking-wide">
         <span>↺</span>
-        <span>Reset Posisi Teks</span>
+        <span>Reset Posisi Kotak</span>
       </button>
     </header>
 
@@ -164,7 +164,7 @@
             <div>
               <label for="charName" class="mb-1.5 flex items-center justify-between font-vt text-xl text-lavender">
                 <span>Nama Karakter</span>
-                <span class="text-sm text-pastelPink/70">Bisa di-drag</span>
+                <span class="text-sm text-pastelPink/70">Terkunci di kotak</span>
               </label>
               <input
                 id="charName"
@@ -200,24 +200,6 @@
               </div>
             </div>
 
-            <div class="retro-box-soft rounded-lg p-3.5 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="font-pixel text-[9px] text-lavender">TARGET GESER DI KOTAK</span>
-                <span id="activeDragLabel" class="font-vt text-lg text-pastelPink">Nama</span>
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <button id="btnTargetName" type="button" class="retro-btn-secondary rounded py-1.5 font-vt text-lg ring-2 ring-pastelPink">
-                  Geser Nama
-                </button>
-                <button id="btnTargetQuote" type="button" class="retro-btn-secondary rounded py-1.5 font-vt text-lg">
-                  Geser Quote
-                </button>
-              </div>
-              <p class="font-vt text-base text-white/60 leading-snug">
-                Tips: klik & seret langsung teks <strong class="text-white">Nama</strong> atau <strong class="text-white">Quote</strong> di preview, atau pakai tombol target di atas lalu geser di mana saja di dalam kotak.
-              </p>
-            </div>
-
             <div class="flex items-center justify-between rounded-lg border border-lavender/25 bg-charcoal/80 px-3.5 py-2.5">
               <label for="pixelateBgToggle" class="font-vt text-xl text-lavender cursor-pointer">
                 Efek Pixelate Gambar Upload
@@ -243,7 +225,7 @@
               <span>PREVIEW INTERAKTIF (4:5)</span>
             </h2>
             <span id="statusBadge" class="rounded border border-lavender/40 bg-surface px-2.5 py-0.5 font-vt text-lg text-lavender">
-              Drag Nama / Quote
+              Drag Kotak Quote
             </span>
           </div>
 
@@ -291,9 +273,7 @@
         "terima kasih sudah pernah menjadi bagian dari cerita ini."
       ];
 
-      const DEFAULT_NAME_POS = { x: 82, y: 247 };
-      const DEFAULT_QUOTE_POS = { x: 82, y: 307 };
-      const BOX = { x: 48, y: 185, w: 704, h: 250 };
+      const DEFAULT_BOX = { x: 48, y: 185, w: 704, h: 250 };
 
       const elForm = document.getElementById('generatorForm');
       const elFileInput = document.getElementById('refImageUpload');
@@ -302,10 +282,7 @@
       const elCharQuote = document.getElementById('charQuote');
       const elQuoteCount = document.getElementById('quoteCount');
       const elPixelateToggle = document.getElementById('pixelateBgToggle');
-      const elBtnTargetName = document.getElementById('btnTargetName');
-      const elBtnTargetQuote = document.getElementById('btnTargetQuote');
-      const elActiveDragLabel = document.getElementById('activeDragLabel');
-      const elBtnResetTextPos = document.getElementById('btnResetTextPos');
+      const elBtnResetBoxPos = document.getElementById('btnResetBoxPos');
       const elBtnQuickQuote = document.getElementById('btnQuickQuote');
       const elBtnDownload = document.getElementById('btnDownload');
       const elBtnClearHistory = document.getElementById('btnClearHistory');
@@ -319,13 +296,9 @@
 
       let uploadedImg = null;
       let objectUrl = '';
-      let activeTarget = 'name'; // 'name' | 'quote'
-      let draggingTarget = null;
+      let boxPos = { x: DEFAULT_BOX.x, y: DEFAULT_BOX.y };
+      let isDraggingBox = false;
       let dragOffset = { x: 0, y: 0 };
-      let namePos = { ...DEFAULT_NAME_POS };
-      let quotePos = { ...DEFAULT_QUOTE_POS };
-      let nameBounds = { x: namePos.x, y: namePos.y - 28, w: 220, h: 38 };
-      let quoteBounds = { x: quotePos.x, y: quotePos.y - 32, w: 620, h: 120 };
       const sessionHistory = [];
       let toastTimer = null;
 
@@ -340,25 +313,10 @@
         elQuoteCount.textContent = `${elCharQuote.value.length}/180`;
       }
 
-      function setTarget(target) {
-        activeTarget = target;
-        elActiveDragLabel.textContent = target === 'name' ? 'Nama' : 'Quote';
-        elBtnTargetName.classList.toggle('ring-2', target === 'name');
-        elBtnTargetName.classList.toggle('ring-pastelPink', target === 'name');
-        elBtnTargetQuote.classList.toggle('ring-2', target === 'quote');
-        elBtnTargetQuote.classList.toggle('ring-pastelPink', target === 'quote');
-        renderScene();
-      }
-
-      function clampInsideBox(pos, width, height, isBaseline = false) {
-        const minX = BOX.x + 14;
-        const maxX = BOX.x + BOX.w - 14 - Math.min(width, BOX.w - 28);
-        const minY = isBaseline ? BOX.y + 42 : BOX.y + 18;
-        const maxY = BOX.y + BOX.h - 18 - (isBaseline ? 0 : height);
-        return {
-          x: Math.max(minX, Math.min(maxX, pos.x)),
-          y: Math.max(minY, Math.min(maxY, pos.y)),
-        };
+      function clampBoxPos() {
+        const margin = 16;
+        boxPos.x = Math.max(margin, Math.min(elCanvas.width - DEFAULT_BOX.w - margin, boxPos.x));
+        boxPos.y = Math.max(margin, Math.min(elCanvas.height - DEFAULT_BOX.h - margin, boxPos.y));
       }
 
       function wrapText(text, maxWidth) {
@@ -400,7 +358,6 @@
           return;
         }
 
-        // Cover crop ke rasio 4:5
         const imgRatio = uploadedImg.width / uploadedImg.height;
         const targetRatio = W / H;
         let sx = 0, sy = 0, sw = uploadedImg.width, sh = uploadedImg.height;
@@ -432,77 +389,50 @@
         const name = (elCharName.value.trim() || 'unknown').slice(0, 32);
         const quote = `"${(elCharQuote.value.trim() || '...').slice(0, 180)}"`;
 
+        clampBoxPos();
+
         ctx.clearRect(0, 0, W, H);
         drawBackground();
 
-        // Kotak dialog RPG
+        const bx = boxPos.x;
+        const by = boxPos.y;
+        const bw = DEFAULT_BOX.w;
+        const bh = DEFAULT_BOX.h;
+
+        // Kotak dialog RPG (bisa digeser; nama & quote ikut terkunci di dalamnya)
         ctx.save();
         ctx.shadowColor = 'rgba(203, 180, 246, 0.45)';
         ctx.shadowBlur = 22;
         ctx.fillStyle = 'rgba(20, 18, 28, 0.92)';
-        ctx.fillRect(BOX.x, BOX.y, BOX.w, BOX.h);
+        ctx.fillRect(bx, by, bw, bh);
         ctx.restore();
 
         ctx.strokeStyle = '#f5b7d2';
         ctx.lineWidth = 5;
-        ctx.strokeRect(BOX.x, BOX.y, BOX.w, BOX.h);
+        ctx.strokeRect(bx, by, bw, bh);
         ctx.strokeStyle = '#cbb4f6';
         ctx.lineWidth = 2;
-        ctx.strokeRect(BOX.x + 7, BOX.y + 7, BOX.w - 14, BOX.h - 14);
+        ctx.strokeRect(bx + 7, by + 7, bw - 14, bh - 14);
 
-        // Hitung batas & posisi teks (hanya isi kotak yang digeser)
-        ctx.font = 'bold 26px "Press Start 2P", monospace';
-        const nameW = Math.min(ctx.measureText(name).width, BOX.w - 40);
-        namePos = clampInsideBox(namePos, nameW, 34, true);
-        nameBounds = { x: namePos.x - 6, y: namePos.y - 28, w: nameW + 12, h: 38 };
-
-        ctx.font = '38px "VT323", monospace';
-        const maxQuoteW = Math.max(160, BOX.w - (quotePos.x - BOX.x) - 24);
-        const lines = wrapText(quote, maxQuoteW).slice(0, 3);
-        const widestLine = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 120);
-        const quoteH = Math.max(40, lines.length * 44);
-        quotePos = clampInsideBox(quotePos, widestLine, quoteH, false);
-        quoteBounds = { x: quotePos.x - 6, y: quotePos.y - 6, w: widestLine + 12, h: quoteH + 10 };
-
-        // Outline indikator target aktif (untuk bantu drag)
-        if (activeTarget === 'name') {
-          ctx.save();
-          ctx.setLineDash([6, 4]);
-          ctx.strokeStyle = 'rgba(245, 183, 210, 0.75)';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(nameBounds.x, nameBounds.y, nameBounds.w, nameBounds.h);
-          ctx.restore();
-        } else {
-          ctx.save();
-          ctx.setLineDash([6, 4]);
-          ctx.strokeStyle = 'rgba(203, 180, 246, 0.75)';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(quoteBounds.x, quoteBounds.y, quoteBounds.w, quoteBounds.h);
-          ctx.restore();
-        }
-
-        // Render Nama
         ctx.fillStyle = '#f5b7d2';
-        ctx.font = 'bold 26px "Press Start 2P", monospace';
-        ctx.fillText(name, namePos.x, namePos.y);
+        ctx.font = 'bold 28px "Press Start 2P", monospace';
+        ctx.fillText(name, bx + 34, by + 62);
 
-        // Render Quote
         ctx.fillStyle = '#f8f5ff';
         ctx.font = '38px "VT323", monospace';
+        const lines = wrapText(quote, bw - 72).slice(0, 3);
         lines.forEach((line, idx) => {
-          ctx.fillText(line, quotePos.x, quotePos.y + 34 + idx * 44);
+          ctx.fillText(line, bx + 34, by + 122 + idx * 44);
         });
 
-        // Indikator segitiga bawah kanan kotak
         ctx.fillStyle = '#f5b7d2';
         ctx.beginPath();
-        ctx.moveTo(BOX.x + BOX.w - 48, BOX.y + BOX.h - 34);
-        ctx.lineTo(BOX.x + BOX.w - 28, BOX.y + BOX.h - 34);
-        ctx.lineTo(BOX.x + BOX.w - 38, BOX.y + BOX.h - 20);
+        ctx.moveTo(bx + bw - 48, by + bh - 34);
+        ctx.lineTo(bx + bw - 28, by + bh - 34);
+        ctx.lineTo(bx + bw - 38, by + bh - 20);
         ctx.closePath();
         ctx.fill();
 
-        // Scanline tipis
         ctx.fillStyle = 'rgba(0,0,0,0.07)';
         for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
       }
@@ -515,43 +445,31 @@
         };
       }
 
-      function hitRect(pt, r) {
-        return pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h;
-      }
-
       elCanvas.addEventListener('pointerdown', (e) => {
         const pt = getCanvasPoint(e);
-        if (hitRect(pt, nameBounds)) {
-          draggingTarget = 'name';
-          setTarget('name');
-          dragOffset = { x: pt.x - namePos.x, y: pt.y - namePos.y };
-          elCanvas.setPointerCapture(e.pointerId);
-        } else if (hitRect(pt, quoteBounds)) {
-          draggingTarget = 'quote';
-          setTarget('quote');
-          dragOffset = { x: pt.x - quotePos.x, y: pt.y - quotePos.y };
-          elCanvas.setPointerCapture(e.pointerId);
-        } else if (hitRect(pt, BOX)) {
-          // Geser target yang sedang aktif dari mana saja di dalam kotak
-          draggingTarget = activeTarget;
-          const base = activeTarget === 'name' ? namePos : quotePos;
-          dragOffset = { x: pt.x - base.x, y: pt.y - base.y };
+        if (
+          pt.x >= boxPos.x &&
+          pt.x <= boxPos.x + DEFAULT_BOX.w &&
+          pt.y >= boxPos.y &&
+          pt.y <= boxPos.y + DEFAULT_BOX.h
+        ) {
+          isDraggingBox = true;
+          dragOffset = { x: pt.x - boxPos.x, y: pt.y - boxPos.y };
           elCanvas.setPointerCapture(e.pointerId);
         }
       });
 
       elCanvas.addEventListener('pointermove', (e) => {
-        if (!draggingTarget) return;
+        if (!isDraggingBox) return;
         const pt = getCanvasPoint(e);
-        if (draggingTarget === 'name') {
-          namePos = { x: pt.x - dragOffset.x, y: pt.y - dragOffset.y };
-        } else {
-          quotePos = { x: pt.x - dragOffset.x, y: pt.y - dragOffset.y };
-        }
+        boxPos = {
+          x: pt.x - dragOffset.x,
+          y: pt.y - dragOffset.y,
+        };
         renderScene();
       });
 
-      const stopDrag = () => { draggingTarget = null; };
+      const stopDrag = () => { isDraggingBox = false; };
       elCanvas.addEventListener('pointerup', stopDrag);
       elCanvas.addEventListener('pointercancel', stopDrag);
 
@@ -577,14 +495,11 @@
         renderScene();
       });
       elPixelateToggle.addEventListener('change', renderScene);
-      elBtnTargetName.addEventListener('click', () => setTarget('name'));
-      elBtnTargetQuote.addEventListener('click', () => setTarget('quote'));
 
-      elBtnResetTextPos.addEventListener('click', () => {
-        namePos = { ...DEFAULT_NAME_POS };
-        quotePos = { ...DEFAULT_QUOTE_POS };
+      elBtnResetBoxPos.addEventListener('click', () => {
+        boxPos = { x: DEFAULT_BOX.x, y: DEFAULT_BOX.y };
         renderScene();
-        showToast('Posisi nama & quote direset.');
+        showToast('Posisi kotak dialog direset.');
       });
 
       elBtnQuickQuote.addEventListener('click', () => {
