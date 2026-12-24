@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pixel RPG Dialogue Scene Generator</title>
+  <title>Pixel RPG Dialogue Scene Generator (PNG & GIF)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -124,13 +124,13 @@
       <div>
         <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-pastelPink/50 bg-pastelPink/10 px-3 py-1">
           <span class="h-2 w-2 rounded-full bg-pastelPink shadow-[0_0_8px_#f5b7d2]"></span>
-          <span class="font-pixel text-[9px] uppercase tracking-wider text-pastelPink">Upload & Flood-Fill Engine</span>
+          <span class="font-pixel text-[9px] uppercase tracking-wider text-pastelPink">PNG & Typewriter GIF Engine</span>
         </div>
         <h1 class="font-pixel text-base leading-relaxed text-white sm:text-xl" style="text-shadow: 0 0 12px rgba(203,180,246,0.45);">
           Pixel RPG Dialogue Scene Generator
         </h1>
         <p class="mt-1 font-vt text-xl text-lavender/80 sm:text-2xl">
-          Upload background, pasang karakter asset (auto hapus BG flood fill), lalu geser kotak dialog pixel 4:5.
+          Upload background, pasang karakter asset (flood fill), geser kotak dialog, lalu ekspor PNG atau GIF animasi.
         </p>
       </div>
       <button id="btnResetBoxPos" type="button" class="retro-btn-secondary flex items-center gap-2 rounded-lg px-4 py-2.5 font-vt text-xl tracking-wide">
@@ -148,7 +148,6 @@
           </h2>
 
           <form id="generatorForm" class="space-y-5">
-            <!-- Upload Background -->
             <div>
               <label for="refImageUpload" class="mb-1.5 flex items-center justify-between font-vt text-xl text-lavender">
                 <span>Gambar Referensi (Upload File)</span>
@@ -162,7 +161,6 @@
               />
             </div>
 
-            <!-- Karakter Asset di Atas Kotak -->
             <div class="retro-box-soft rounded-lg p-3.5 space-y-3">
               <div class="flex items-center justify-between">
                 <label for="charVisibleToggle" class="font-pixel text-[9px] text-pastelPink cursor-pointer">
@@ -184,7 +182,6 @@
                 />
               </div>
 
-              <!-- Auto Hapus BG (Flood Fill) -->
               <div class="rounded-md border border-lavender/20 bg-charcoal/70 p-2.5 space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <label class="flex items-center gap-2 font-vt text-lg text-lavender cursor-pointer">
@@ -229,7 +226,6 @@
               </div>
             </div>
 
-            <!-- Nama Karakter -->
             <div>
               <label for="charName" class="mb-1.5 flex items-center justify-between font-vt text-xl text-lavender">
                 <span>Nama Karakter</span>
@@ -245,7 +241,6 @@
               />
             </div>
 
-            <!-- Dialog / Quote -->
             <div>
               <div class="mb-1.5 flex items-center justify-between">
                 <label for="charQuote" class="font-vt text-xl text-lavender">Dialog / Quote</label>
@@ -270,12 +265,20 @@
               </div>
             </div>
 
-            <!-- Efek Pixelate BG -->
-            <div class="flex items-center justify-between rounded-lg border border-lavender/25 bg-charcoal/80 px-3.5 py-2.5">
-              <label for="pixelateBgToggle" class="font-vt text-xl text-lavender cursor-pointer">
-                Efek Pixelate Gambar Upload
-              </label>
-              <input id="pixelateBgToggle" type="checkbox" checked class="h-4 w-4 accent-[#f5b7d2] cursor-pointer" />
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between rounded-lg border border-lavender/25 bg-charcoal/80 px-3.5 py-2.5">
+                <label for="pixelateBgToggle" class="font-vt text-xl text-lavender cursor-pointer">
+                  Efek Pixelate Gambar Upload
+                </label>
+                <input id="pixelateBgToggle" type="checkbox" checked class="h-4 w-4 accent-[#f5b7d2] cursor-pointer" />
+              </div>
+
+              <div class="flex items-center justify-between rounded-lg border border-pastelPink/30 bg-charcoal/80 px-3.5 py-2.5">
+                <label for="animatePreviewToggle" class="font-vt text-xl text-pastelPink cursor-pointer">
+                  Preview Animasi Quote (Typewriter)
+                </label>
+                <input id="animatePreviewToggle" type="checkbox" class="h-4 w-4 accent-[#cbb4f6] cursor-pointer" />
+              </div>
             </div>
 
             <div class="pt-1">
@@ -304,12 +307,17 @@
             <canvas id="sceneCanvas" width="800" height="1000" class="h-full w-full cursor-grab active:cursor-grabbing"></canvas>
           </div>
 
-          <div class="mx-auto mt-4 flex w-full max-w-[460px]">
+          <div class="mx-auto mt-4 grid w-full max-w-[460px] grid-cols-1 gap-3 sm:grid-cols-2">
             <button id="btnDownload" type="button" class="retro-btn-secondary w-full rounded-lg py-2.5 px-4 font-vt text-xl flex items-center justify-center gap-2">
               <span>⬇</span>
               <span>Unduh Gambar (PNG)</span>
             </button>
+            <button id="btnDownloadGif" type="button" class="retro-btn-secondary w-full rounded-lg py-2.5 px-4 font-vt text-xl flex items-center justify-center gap-2">
+              <span>🎞</span>
+              <span id="gifBtnLabel">Unduh GIF</span>
+            </button>
           </div>
+          <p id="gifProgressText" class="mx-auto mt-2 max-w-[460px] text-center font-vt text-lg text-pastelPink/85 hidden"></p>
         </div>
 
         <div class="retro-box-soft rounded-xl p-5">
@@ -333,8 +341,11 @@
   </div>
 
   <canvas id="pixelTempCanvas" width="200" height="250" class="hidden"></canvas>
+  <canvas id="gifExportCanvas" width="400" height="500" class="hidden"></canvas>
 
-  <script>
+  <script type="module">
+    import { GIFEncoder, quantize, applyPalette } from 'https://esm.sh/gifenc@1.0.3';
+
     document.addEventListener('DOMContentLoaded', () => {
       const QUICK_QUOTES = [
         "life after breakup is fucking bulshit",
@@ -365,9 +376,14 @@
       const elCharQuote = document.getElementById('charQuote');
       const elQuoteCount = document.getElementById('quoteCount');
       const elPixelateToggle = document.getElementById('pixelateBgToggle');
+      const elAnimatePreviewToggle = document.getElementById('animatePreviewToggle');
+      const elStatusBadge = document.getElementById('statusBadge');
       const elBtnResetBoxPos = document.getElementById('btnResetBoxPos');
       const elBtnQuickQuote = document.getElementById('btnQuickQuote');
       const elBtnDownload = document.getElementById('btnDownload');
+      const elBtnDownloadGif = document.getElementById('btnDownloadGif');
+      const elGifBtnLabel = document.getElementById('gifBtnLabel');
+      const elGifProgressText = document.getElementById('gifProgressText');
       const elBtnClearHistory = document.getElementById('btnClearHistory');
       const elHistoryGrid = document.getElementById('historyGrid');
       const elHistoryCount = document.getElementById('historyCount');
@@ -375,7 +391,9 @@
       const elToastMessage = document.getElementById('toastMessage');
       const elCanvas = document.getElementById('sceneCanvas');
       const elPixelTemp = document.getElementById('pixelTempCanvas');
+      const elGifCanvas = document.getElementById('gifExportCanvas');
       const ctx = elCanvas.getContext('2d');
+      const gifCtx = elGifCanvas.getContext('2d');
 
       let uploadedImg = null;
       let bgObjectUrl = '';
@@ -389,6 +407,9 @@
       let dragOffset = { x: 0, y: 0 };
       const sessionHistory = [];
       let toastTimer = null;
+      let previewRafId = null;
+      let previewStartMs = 0;
+      let isExportingGif = false;
 
       function showToast(message) {
         elToastMessage.textContent = message;
@@ -407,13 +428,13 @@
         boxPos.y = Math.max(margin, Math.min(elCanvas.height - DEFAULT_BOX.h - margin, boxPos.y));
       }
 
-      function wrapText(text, maxWidth) {
+      function wrapText(targetCtx, text, maxWidth) {
         const words = text.split(' ');
         const lines = [];
         let current = '';
         for (const word of words) {
           const test = current ? `${current} ${word}` : word;
-          if (ctx.measureText(test).width > maxWidth && current) {
+          if (targetCtx.measureText(test).width > maxWidth && current) {
             lines.push(current);
             current = word;
           } else {
@@ -443,7 +464,6 @@
         const visited = new Uint8Array(w * h);
         const queue = [];
 
-        // Sampel warna background dari pojok kiri atas (fallback ke kanan atas jika transparan)
         let bg = [data[0], data[1], data[2]];
         if (data[3] === 0) {
           const lastTop = (w - 1) * 4;
@@ -511,25 +531,23 @@
         renderScene();
       }
 
-      function drawBackground() {
-        const W = elCanvas.width, H = elCanvas.height;
-
+      function drawBackground(targetCtx, W, H) {
         if (!uploadedImg) {
-          const bg = ctx.createLinearGradient(0, 0, 0, H);
+          const bg = targetCtx.createLinearGradient(0, 0, 0, H);
           bg.addColorStop(0, '#191529');
           bg.addColorStop(0.55, '#312744');
           bg.addColorStop(1, '#12101a');
-          ctx.fillStyle = bg;
-          ctx.fillRect(0, 0, W, H);
+          targetCtx.fillStyle = bg;
+          targetCtx.fillRect(0, 0, W, H);
 
-          ctx.fillStyle = '#cbb4f6';
-          ctx.font = 'bold 22px "Press Start 2P", monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText('UPLOAD GAMBAR', W / 2, 230);
-          ctx.fillStyle = 'rgba(245,183,210,0.85)';
-          ctx.font = '32px "VT323", monospace';
-          ctx.fillText('Pilih file background di panel kiri', W / 2, 275);
-          ctx.textAlign = 'left';
+          targetCtx.fillStyle = '#cbb4f6';
+          targetCtx.font = 'bold 22px "Press Start 2P", monospace';
+          targetCtx.textAlign = 'center';
+          targetCtx.fillText('UPLOAD GAMBAR', W / 2, 230);
+          targetCtx.fillStyle = 'rgba(245,183,210,0.85)';
+          targetCtx.font = '32px "VT323", monospace';
+          targetCtx.fillText('Pilih file background di panel kiri', W / 2, 275);
+          targetCtx.textAlign = 'left';
           return;
         }
 
@@ -550,49 +568,46 @@
           tctx.clearRect(0, 0, elPixelTemp.width, elPixelTemp.height);
           tctx.drawImage(uploadedImg, sx, sy, sw, sh, 0, 0, elPixelTemp.width, elPixelTemp.height);
 
-          ctx.save();
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(elPixelTemp, 0, 0, elPixelTemp.width, elPixelTemp.height, 0, 0, W, H);
-          ctx.restore();
+          targetCtx.save();
+          targetCtx.imageSmoothingEnabled = false;
+          targetCtx.drawImage(elPixelTemp, 0, 0, elPixelTemp.width, elPixelTemp.height, 0, 0, W, H);
+          targetCtx.restore();
         } else {
-          ctx.drawImage(uploadedImg, sx, sy, sw, sh, 0, 0, W, H);
+          targetCtx.drawImage(uploadedImg, sx, sy, sw, sh, 0, 0, W, H);
         }
       }
 
-      function drawPresetCharacter(x, bottomY, scale, flip) {
+      function drawPresetCharacter(targetCtx, x, bottomY, scale, flip) {
         const px = 8 * scale;
         const w = 14 * px;
         const h = 21 * px;
-        ctx.save();
-        ctx.translate(flip ? x + w : x, bottomY - h);
-        if (flip) ctx.scale(-1, 1);
+        targetCtx.save();
+        targetCtx.translate(flip ? x + w : x, bottomY - h);
+        if (flip) targetCtx.scale(-1, 1);
 
         const d = (gx, gy, gw, gh, color) => {
-          ctx.fillStyle = color;
-          ctx.fillRect(gx * px, gy * px, gw * px, gh * px);
+          targetCtx.fillStyle = color;
+          targetCtx.fillRect(gx * px, gy * px, gw * px, gh * px);
         };
 
-        // Rambut
         d(3, 0, 8, 2, '#2d2638');
         d(2, 2, 10, 3, '#3d334c');
         d(2, 3, 2, 1, 'rgba(245,183,210,0.45)');
-        // Wajah
         d(3, 5, 8, 6, '#f2c8a2');
         d(10, 5, 1, 6, '#d9a47e');
         d(5, 7, 1, 2, '#1b1724');
         d(8, 7, 1, 2, '#1b1724');
         d(4, 9, 1, 1, 'rgba(245,183,210,0.65)');
         d(9, 9, 1, 1, 'rgba(245,183,210,0.65)');
-        // Hoodie pastel-charcoal
         d(2, 11, 10, 10, '#2a2438');
         d(10, 11, 2, 10, '#1e1929');
         d(4, 11, 6, 2, '#f5b7d2');
         d(6, 13, 1, 6, '#cbb4f6');
         d(8, 13, 1, 6, '#cbb4f6');
-        ctx.restore();
+        targetCtx.restore();
       }
 
-      function drawCharacterAboveBox(bx, by, bw) {
+      function drawCharacterAboveBox(targetCtx, bx, by, bw) {
         if (!elCharVisibleToggle.checked) return;
         const flip = elCharFlipToggle.checked;
 
@@ -606,79 +621,132 @@
           else if (charAlign === 'center') drawX = bx + (bw - drawW) / 2;
           const drawY = by - drawH + 10;
 
-          ctx.save();
-          ctx.imageSmoothingEnabled = false;
+          targetCtx.save();
+          targetCtx.imageSmoothingEnabled = false;
           if (flip) {
-            ctx.translate(drawX + drawW, drawY);
-            ctx.scale(-1, 1);
-            ctx.drawImage(uploadedCharImg, 0, 0, drawW, drawH);
+            targetCtx.translate(drawX + drawW, drawY);
+            targetCtx.scale(-1, 1);
+            targetCtx.drawImage(uploadedCharImg, 0, 0, drawW, drawH);
           } else {
-            ctx.drawImage(uploadedCharImg, drawX, drawY, drawW, drawH);
+            targetCtx.drawImage(uploadedCharImg, drawX, drawY, drawW, drawH);
           }
-          ctx.restore();
+          targetCtx.restore();
         } else {
           const w = 14 * 8 * charScale;
           let drawX = bx + bw - w - 34;
           if (charAlign === 'left') drawX = bx + 34;
           else if (charAlign === 'center') drawX = bx + (bw - w) / 2;
-          drawPresetCharacter(drawX, by + 6, charScale, flip);
+          drawPresetCharacter(targetCtx, drawX, by + 6, charScale, flip);
         }
       }
 
-      function renderScene() {
-        const W = elCanvas.width, H = elCanvas.height;
+      function renderSceneAtFrame(options = {}) {
+        const targetCtx = options.ctx || ctx;
+        const W = options.width || elCanvas.width;
+        const H = options.height || elCanvas.height;
+        const scaleX = W / elCanvas.width;
+        const scaleY = H / elCanvas.height;
+
         const name = (elCharName.value.trim() || 'unknown').slice(0, 32);
-        const quote = `"${(elCharQuote.value.trim() || '...').slice(0, 180)}"`;
+        const rawQuote = (elCharQuote.value.trim() || '...').slice(0, 180);
+        const fullQuote = `"${rawQuote}"`;
+        const quoteChars = options.quoteChars ?? fullQuote.length;
+        const visibleQuote = fullQuote.slice(0, Math.max(0, Math.min(fullQuote.length, quoteChars)));
+        const showCursor = options.showCursor ?? true;
 
         clampBoxPos();
 
-        ctx.clearRect(0, 0, W, H);
-        drawBackground();
+        targetCtx.save();
+        targetCtx.clearRect(0, 0, W, H);
+        drawBackground(targetCtx, W, H);
+
+        targetCtx.scale(scaleX, scaleY);
 
         const bx = boxPos.x;
         const by = boxPos.y;
         const bw = DEFAULT_BOX.w;
         const bh = DEFAULT_BOX.h;
 
-        // Karakter asset nempel di atas kotak dialog
-        drawCharacterAboveBox(bx, by, bw);
+        drawCharacterAboveBox(targetCtx, bx, by, bw);
 
-        // Kotak dialog RPG (bisa digeser; nama & quote terkunci di dalamnya)
-        ctx.save();
-        ctx.shadowColor = 'rgba(203, 180, 246, 0.45)';
-        ctx.shadowBlur = 22;
-        ctx.fillStyle = 'rgba(20, 18, 28, 0.94)';
-        ctx.fillRect(bx, by, bw, bh);
-        ctx.restore();
+        targetCtx.save();
+        targetCtx.shadowColor = 'rgba(203, 180, 246, 0.45)';
+        targetCtx.shadowBlur = 22;
+        targetCtx.fillStyle = 'rgba(20, 18, 28, 0.94)';
+        targetCtx.fillRect(bx, by, bw, bh);
+        targetCtx.restore();
 
-        ctx.strokeStyle = '#f5b7d2';
-        ctx.lineWidth = 5;
-        ctx.strokeRect(bx, by, bw, bh);
-        ctx.strokeStyle = '#cbb4f6';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(bx + 7, by + 7, bw - 14, bh - 14);
+        targetCtx.strokeStyle = '#f5b7d2';
+        targetCtx.lineWidth = 5;
+        targetCtx.strokeRect(bx, by, bw, bh);
+        targetCtx.strokeStyle = '#cbb4f6';
+        targetCtx.lineWidth = 2;
+        targetCtx.strokeRect(bx + 7, by + 7, bw - 14, bh - 14);
 
-        ctx.fillStyle = '#f5b7d2';
-        ctx.font = 'bold 28px "Press Start 2P", monospace';
-        ctx.fillText(name, bx + 34, by + 62);
+        targetCtx.fillStyle = '#f5b7d2';
+        targetCtx.font = 'bold 28px "Press Start 2P", monospace';
+        targetCtx.fillText(name, bx + 34, by + 62);
 
-        ctx.fillStyle = '#f8f5ff';
-        ctx.font = '38px "VT323", monospace';
-        const lines = wrapText(quote, bw - 72).slice(0, 3);
+        targetCtx.fillStyle = '#f8f5ff';
+        targetCtx.font = '38px "VT323", monospace';
+        const lines = wrapText(targetCtx, visibleQuote, bw - 72).slice(0, 3);
         lines.forEach((line, idx) => {
-          ctx.fillText(line, bx + 34, by + 122 + idx * 44);
+          targetCtx.fillText(line, bx + 34, by + 122 + idx * 44);
         });
 
-        ctx.fillStyle = '#f5b7d2';
-        ctx.beginPath();
-        ctx.moveTo(bx + bw - 48, by + bh - 34);
-        ctx.lineTo(bx + bw - 28, by + bh - 34);
-        ctx.lineTo(bx + bw - 38, by + bh - 20);
-        ctx.closePath();
-        ctx.fill();
+        if (showCursor) {
+          targetCtx.fillStyle = '#f5b7d2';
+          targetCtx.beginPath();
+          targetCtx.moveTo(bx + bw - 48, by + bh - 34);
+          targetCtx.lineTo(bx + bw - 28, by + bh - 34);
+          targetCtx.lineTo(bx + bw - 38, by + bh - 20);
+          targetCtx.closePath();
+          targetCtx.fill();
+        }
 
-        ctx.fillStyle = 'rgba(0,0,0,0.07)';
-        for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+        targetCtx.fillStyle = 'rgba(0,0,0,0.07)';
+        for (let y = 0; y < elCanvas.height; y += 4) {
+          targetCtx.fillRect(0, y, elCanvas.width, 1);
+        }
+
+        targetCtx.restore();
+      }
+
+      function renderScene() {
+        renderSceneAtFrame({ quoteChars: Infinity, showCursor: true });
+      }
+
+      function stopPreviewLoop() {
+        if (previewRafId !== null) {
+          cancelAnimationFrame(previewRafId);
+          previewRafId = null;
+        }
+        elStatusBadge.textContent = 'Drag Kotak Quote';
+        renderScene();
+      }
+
+      function startPreviewLoop() {
+        stopPreviewLoop();
+        elStatusBadge.textContent = 'Preview Typewriter';
+        previewStartMs = performance.now();
+        const fullQuote = `"${(elCharQuote.value.trim() || '...').slice(0, 180)}"`;
+        const typeMsPerChar = 55;
+        const holdMs = 1200;
+        const totalCycleMs = fullQuote.length * typeMsPerChar + holdMs;
+
+        const tick = (now) => {
+          if (!elAnimatePreviewToggle.checked || isExportingGif) {
+            stopPreviewLoop();
+            return;
+          }
+          const elapsed = (now - previewStartMs) % totalCycleMs;
+          const chars = Math.min(fullQuote.length, Math.floor(elapsed / typeMsPerChar) + 1);
+          const showCursor = Math.floor(now / 420) % 2 === 0;
+          renderSceneAtFrame({ quoteChars: chars, showCursor });
+          previewRafId = requestAnimationFrame(tick);
+        };
+
+        previewRafId = requestAnimationFrame(tick);
       }
 
       function getCanvasPoint(e) {
@@ -707,7 +775,7 @@
         if (!isDraggingBox) return;
         const pt = getCanvasPoint(e);
         boxPos = { x: pt.x - dragOffset.x, y: pt.y - dragOffset.y };
-        renderScene();
+        if (!elAnimatePreviewToggle.checked) renderScene();
       });
 
       const stopDrag = () => { isDraggingBox = false; };
@@ -724,7 +792,7 @@
         const img = new Image();
         img.onload = () => {
           uploadedImg = img;
-          renderScene();
+          if (!elAnimatePreviewToggle.checked) renderScene();
           showToast('Gambar referensi berhasil dimuat!');
         };
         img.src = bgObjectUrl;
@@ -780,28 +848,33 @@
             b.classList.toggle('ring-2', active);
             b.classList.toggle('ring-pastelPink', active);
           });
-          renderScene();
+          if (!elAnimatePreviewToggle.checked) renderScene();
         });
       });
 
       elCharScaleRange.addEventListener('input', () => {
         charScale = parseFloat(elCharScaleRange.value);
         elCharScaleValue.textContent = `${charScale.toFixed(1)}x`;
-        renderScene();
+        if (!elAnimatePreviewToggle.checked) renderScene();
       });
 
-      elCharVisibleToggle.addEventListener('change', renderScene);
-      elCharFlipToggle.addEventListener('change', renderScene);
-      elCharName.addEventListener('input', renderScene);
+      elCharVisibleToggle.addEventListener('change', () => { if (!elAnimatePreviewToggle.checked) renderScene(); });
+      elCharFlipToggle.addEventListener('change', () => { if (!elAnimatePreviewToggle.checked) renderScene(); });
+      elCharName.addEventListener('input', () => { if (!elAnimatePreviewToggle.checked) renderScene(); });
       elCharQuote.addEventListener('input', () => {
         updateQuoteCount();
-        renderScene();
+        if (elAnimatePreviewToggle.checked) startPreviewLoop();
+        else renderScene();
       });
-      elPixelateToggle.addEventListener('change', renderScene);
+      elPixelateToggle.addEventListener('change', () => { if (!elAnimatePreviewToggle.checked) renderScene(); });
+      elAnimatePreviewToggle.addEventListener('change', () => {
+        if (elAnimatePreviewToggle.checked) startPreviewLoop();
+        else stopPreviewLoop();
+      });
 
       elBtnResetBoxPos.addEventListener('click', () => {
         boxPos = { x: DEFAULT_BOX.x, y: DEFAULT_BOX.y };
-        renderScene();
+        if (!elAnimatePreviewToggle.checked) renderScene();
         showToast('Posisi kotak dialog direset.');
       });
 
@@ -810,7 +883,8 @@
         const filtered = QUICK_QUOTES.filter(q => q !== current);
         elCharQuote.value = filtered[Math.floor(Math.random() * filtered.length)] || QUICK_QUOTES[0];
         updateQuoteCount();
-        renderScene();
+        if (elAnimatePreviewToggle.checked) startPreviewLoop();
+        else renderScene();
       });
 
       function renderHistory() {
@@ -873,6 +947,93 @@
         a.download = `pixel-rpg-${safeName}.png`;
         a.click();
         showToast('Gambar PNG diunduh!');
+      });
+
+      elBtnDownloadGif.addEventListener('click', async () => {
+        if (isExportingGif) return;
+        isExportingGif = true;
+        stopPreviewLoop();
+        elBtnDownloadGif.disabled = true;
+        elBtnDownload.disabled = true;
+        elGifProgressText.classList.remove('hidden');
+        elGifProgressText.textContent = 'Menyiapkan font & frame GIF...';
+
+        try {
+          if (document.fonts && document.fonts.ready) {
+            await document.fonts.ready;
+          }
+
+          const W = elGifCanvas.width;
+          const H = elGifCanvas.height;
+          const fullQuote = `"${(elCharQuote.value.trim() || '...').slice(0, 180)}"`;
+          const step = Math.max(1, Math.ceil(fullQuote.length / 26));
+          const charCounts = [];
+          for (let c = step; c < fullQuote.length; c += step) charCounts.push(c);
+          charCounts.push(fullQuote.length);
+          const framePlans = [
+            ...charCounts.map((chars, i) => ({ chars, delay: 80, showCursor: i % 2 === 0 })),
+            { chars: fullQuote.length, delay: 320, showCursor: true },
+            { chars: fullQuote.length, delay: 320, showCursor: false },
+            { chars: fullQuote.length, delay: 320, showCursor: true },
+            { chars: fullQuote.length, delay: 320, showCursor: false },
+          ];
+
+          const encoder = GIFEncoder();
+          let globalPalette = null;
+
+          for (let i = 0; i < framePlans.length; i++) {
+            const plan = framePlans[i];
+            renderSceneAtFrame({
+              ctx: gifCtx,
+              width: W,
+              height: H,
+              quoteChars: plan.chars,
+              showCursor: plan.showCursor,
+            });
+
+            const rgba = gifCtx.getImageData(0, 0, W, H).data;
+            if (!globalPalette) {
+              globalPalette = quantize(rgba, 256, { format: 'rgb565' });
+            }
+            const index = applyPalette(rgba, globalPalette, 'rgb565');
+
+            encoder.writeFrame(index, W, H, {
+              palette: i === 0 ? globalPalette : undefined,
+              delay: plan.delay,
+              repeat: 0,
+            });
+
+            const pct = Math.round(((i + 1) / framePlans.length) * 100);
+            elGifBtnLabel.textContent = `Encode ${pct}%`;
+            elGifProgressText.textContent = `Memproses frame ${i + 1}/${framePlans.length}...`;
+            await new Promise((r) => setTimeout(r, 0));
+          }
+
+          encoder.finish();
+          const bytes = encoder.bytes();
+          const blob = new Blob([bytes], { type: 'image/gif' });
+          const url = URL.createObjectURL(blob);
+
+          const safeName = (elCharName.value.trim() || 'pixel-rpg').replace(/[^a-z0-9-_]/gi, '_').toLowerCase();
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `pixel-rpg-${safeName}.gif`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+          showToast('GIF animasi quote berhasil diunduh!');
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal membuat GIF. Coba lagi.');
+        } finally {
+          isExportingGif = false;
+          elBtnDownloadGif.disabled = false;
+          elBtnDownload.disabled = false;
+          elGifBtnLabel.textContent = 'Unduh GIF';
+          elGifProgressText.classList.add('hidden');
+          if (elAnimatePreviewToggle.checked) startPreviewLoop();
+          else renderScene();
+        }
       });
 
       updateQuoteCount();
