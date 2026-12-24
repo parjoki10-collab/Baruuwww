@@ -124,13 +124,13 @@
       <div>
         <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-pastelPink/50 bg-pastelPink/10 px-3 py-1">
           <span class="h-2 w-2 rounded-full bg-pastelPink shadow-[0_0_8px_#f5b7d2]"></span>
-          <span class="font-pixel text-[9px] uppercase tracking-wider text-pastelPink">Upload & Drag Box Engine</span>
+          <span class="font-pixel text-[9px] uppercase tracking-wider text-pastelPink">Upload & Character Asset Engine</span>
         </div>
         <h1 class="font-pixel text-base leading-relaxed text-white sm:text-xl" style="text-shadow: 0 0 12px rgba(203,180,246,0.45);">
           Pixel RPG Dialogue Scene Generator
         </h1>
         <p class="mt-1 font-vt text-xl text-lavender/80 sm:text-2xl">
-          Upload gambar referensi sendiri, lalu geser kotak dialog pixel 4:5 (isi nama & quote terkunci).
+          Upload background, pasang karakter asset di atas kotak, lalu geser kotak dialog pixel 4:5.
         </p>
       </div>
       <button id="btnResetBoxPos" type="button" class="retro-btn-secondary flex items-center gap-2 rounded-lg px-4 py-2.5 font-vt text-xl tracking-wide">
@@ -148,10 +148,11 @@
           </h2>
 
           <form id="generatorForm" class="space-y-5">
+            <!-- Upload Background -->
             <div>
               <label for="refImageUpload" class="mb-1.5 flex items-center justify-between font-vt text-xl text-lavender">
                 <span>Gambar Referensi (Upload File)</span>
-                <span id="fileNameLabel" class="max-w-[190px] truncate text-sm text-pastelPink/80">Belum dipilih</span>
+                <span id="fileNameLabel" class="max-w-[170px] truncate text-sm text-pastelPink/80">Belum dipilih</span>
               </label>
               <input
                 id="refImageUpload"
@@ -161,6 +162,54 @@
               />
             </div>
 
+            <!-- Karakter Asset di Atas Kotak -->
+            <div class="retro-box-soft rounded-lg p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <label for="charVisibleToggle" class="font-pixel text-[9px] text-pastelPink cursor-pointer">
+                  KARAKTER ASSET (ATAS KOTAK)
+                </label>
+                <input id="charVisibleToggle" type="checkbox" checked class="h-4 w-4 accent-[#f5b7d2] cursor-pointer" />
+              </div>
+
+              <div>
+                <label for="charAssetUpload" class="mb-1 flex items-center justify-between font-vt text-lg text-lavender">
+                  <span>Upload Asset PNG Transparan</span>
+                  <span id="charFileNameLabel" class="max-w-[150px] truncate text-xs text-pastelPink/80">Preset Pixel</span>
+                </label>
+                <input
+                  id="charAssetUpload"
+                  type="file"
+                  accept="image/*"
+                  class="w-full rounded-lg border border-lavender/30 bg-charcoal px-2.5 py-1.5 font-vt text-base text-white file:mr-2 file:rounded file:border file:border-lavender/50 file:bg-surface file:px-2.5 file:py-0.5 file:font-vt file:text-base file:text-lavender hover:file:bg-lavender/15 outline-none"
+                />
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-char-align="left" class="char-align-btn retro-btn-secondary rounded py-1 font-vt text-lg">Kiri</button>
+                <button type="button" data-char-align="center" class="char-align-btn retro-btn-secondary rounded py-1 font-vt text-lg">Tengah</button>
+                <button type="button" data-char-align="right" class="char-align-btn retro-btn-secondary rounded py-1 font-vt text-lg ring-2 ring-pastelPink">Kanan</button>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between font-vt text-lg text-lavender">
+                  <span>Ukuran Karakter</span>
+                  <span id="charScaleValue" class="text-pastelPink">1.0x</span>
+                </div>
+                <input id="charScaleRange" type="range" min="0.6" max="1.8" step="0.1" value="1" class="w-full accent-[#f5b7d2] cursor-pointer" />
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 font-vt text-lg text-lavender cursor-pointer">
+                  <input id="charFlipToggle" type="checkbox" class="h-4 w-4 accent-[#cbb4f6] cursor-pointer" />
+                  <span>Flip Horizontal</span>
+                </label>
+                <button id="btnUsePresetChar" type="button" class="font-vt text-base text-pastelPink/90 hover:text-pastelPink underline">
+                  Pakai Preset
+                </button>
+              </div>
+            </div>
+
+            <!-- Nama Karakter -->
             <div>
               <label for="charName" class="mb-1.5 flex items-center justify-between font-vt text-xl text-lavender">
                 <span>Nama Karakter</span>
@@ -176,6 +225,7 @@
               />
             </div>
 
+            <!-- Dialog / Quote -->
             <div>
               <div class="mb-1.5 flex items-center justify-between">
                 <label for="charQuote" class="font-vt text-xl text-lavender">Dialog / Quote</label>
@@ -200,6 +250,7 @@
               </div>
             </div>
 
+            <!-- Efek Pixelate BG -->
             <div class="flex items-center justify-between rounded-lg border border-lavender/25 bg-charcoal/80 px-3.5 py-2.5">
               <label for="pixelateBgToggle" class="font-vt text-xl text-lavender cursor-pointer">
                 Efek Pixelate Gambar Upload
@@ -273,11 +324,19 @@
         "terima kasih sudah pernah menjadi bagian dari cerita ini."
       ];
 
-      const DEFAULT_BOX = { x: 48, y: 185, w: 704, h: 250 };
+      const DEFAULT_BOX = { x: 48, y: 560, w: 704, h: 250 };
 
       const elForm = document.getElementById('generatorForm');
       const elFileInput = document.getElementById('refImageUpload');
       const elFileNameLabel = document.getElementById('fileNameLabel');
+      const elCharVisibleToggle = document.getElementById('charVisibleToggle');
+      const elCharAssetUpload = document.getElementById('charAssetUpload');
+      const elCharFileNameLabel = document.getElementById('charFileNameLabel');
+      const elCharAlignBtns = document.querySelectorAll('.char-align-btn');
+      const elCharScaleRange = document.getElementById('charScaleRange');
+      const elCharScaleValue = document.getElementById('charScaleValue');
+      const elCharFlipToggle = document.getElementById('charFlipToggle');
+      const elBtnUsePresetChar = document.getElementById('btnUsePresetChar');
       const elCharName = document.getElementById('charName');
       const elCharQuote = document.getElementById('charQuote');
       const elQuoteCount = document.getElementById('quoteCount');
@@ -295,7 +354,11 @@
       const ctx = elCanvas.getContext('2d');
 
       let uploadedImg = null;
-      let objectUrl = '';
+      let bgObjectUrl = '';
+      let uploadedCharImg = null;
+      let charObjectUrl = '';
+      let charAlign = 'right';
+      let charScale = 1;
       let boxPos = { x: DEFAULT_BOX.x, y: DEFAULT_BOX.y };
       let isDraggingBox = false;
       let dragOffset = { x: 0, y: 0 };
@@ -350,10 +413,10 @@
           ctx.fillStyle = '#cbb4f6';
           ctx.font = 'bold 22px "Press Start 2P", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('UPLOAD GAMBAR', W / 2, 650);
+          ctx.fillText('UPLOAD GAMBAR', W / 2, 230);
           ctx.fillStyle = 'rgba(245,183,210,0.85)';
           ctx.font = '32px "VT323", monospace';
-          ctx.fillText('Pilih file gambar referensi di panel kiri', W / 2, 695);
+          ctx.fillText('Pilih file background di panel kiri', W / 2, 275);
           ctx.textAlign = 'left';
           return;
         }
@@ -384,6 +447,72 @@
         }
       }
 
+      function drawPresetCharacter(x, bottomY, scale, flip) {
+        const px = 8 * scale;
+        const w = 14 * px;
+        const h = 21 * px;
+        ctx.save();
+        ctx.translate(flip ? x + w : x, bottomY - h);
+        if (flip) ctx.scale(-1, 1);
+
+        const d = (gx, gy, gw, gh, color) => {
+          ctx.fillStyle = color;
+          ctx.fillRect(gx * px, gy * px, gw * px, gh * px);
+        };
+
+        // Rambut
+        d(3, 0, 8, 2, '#2d2638');
+        d(2, 2, 10, 3, '#3d334c');
+        d(2, 3, 2, 1, 'rgba(245,183,210,0.45)');
+        // Wajah
+        d(3, 5, 8, 6, '#f2c8a2');
+        d(10, 5, 1, 6, '#d9a47e');
+        d(5, 7, 1, 2, '#1b1724');
+        d(8, 7, 1, 2, '#1b1724');
+        d(4, 9, 1, 1, 'rgba(245,183,210,0.65)');
+        d(9, 9, 1, 1, 'rgba(245,183,210,0.65)');
+        // Hoodie pastel-charcoal
+        d(2, 11, 10, 10, '#2a2438');
+        d(10, 11, 2, 10, '#1e1929');
+        d(4, 11, 6, 2, '#f5b7d2');
+        d(6, 13, 1, 6, '#cbb4f6');
+        d(8, 13, 1, 6, '#cbb4f6');
+        ctx.restore();
+      }
+
+      function drawCharacterAboveBox(bx, by, bw) {
+        if (!elCharVisibleToggle.checked) return;
+        const flip = elCharFlipToggle.checked;
+
+        if (uploadedCharImg) {
+          const baseH = 220 * charScale;
+          const ratio = uploadedCharImg.width / uploadedCharImg.height;
+          const drawW = baseH * ratio;
+          const drawH = baseH;
+          let drawX = bx + bw - drawW - 24;
+          if (charAlign === 'left') drawX = bx + 24;
+          else if (charAlign === 'center') drawX = bx + (bw - drawW) / 2;
+          const drawY = by - drawH + 10;
+
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          if (flip) {
+            ctx.translate(drawX + drawW, drawY);
+            ctx.scale(-1, 1);
+            ctx.drawImage(uploadedCharImg, 0, 0, drawW, drawH);
+          } else {
+            ctx.drawImage(uploadedCharImg, drawX, drawY, drawW, drawH);
+          }
+          ctx.restore();
+        } else {
+          const w = 14 * 8 * charScale;
+          let drawX = bx + bw - w - 34;
+          if (charAlign === 'left') drawX = bx + 34;
+          else if (charAlign === 'center') drawX = bx + (bw - w) / 2;
+          drawPresetCharacter(drawX, by + 6, charScale, flip);
+        }
+      }
+
       function renderScene() {
         const W = elCanvas.width, H = elCanvas.height;
         const name = (elCharName.value.trim() || 'unknown').slice(0, 32);
@@ -399,11 +528,14 @@
         const bw = DEFAULT_BOX.w;
         const bh = DEFAULT_BOX.h;
 
-        // Kotak dialog RPG (bisa digeser; nama & quote ikut terkunci di dalamnya)
+        // Karakter asset nempel di atas kotak dialog
+        drawCharacterAboveBox(bx, by, bw);
+
+        // Kotak dialog RPG (bisa digeser; nama & quote terkunci di dalamnya)
         ctx.save();
         ctx.shadowColor = 'rgba(203, 180, 246, 0.45)';
         ctx.shadowBlur = 22;
-        ctx.fillStyle = 'rgba(20, 18, 28, 0.92)';
+        ctx.fillStyle = 'rgba(20, 18, 28, 0.94)';
         ctx.fillRect(bx, by, bw, bh);
         ctx.restore();
 
@@ -462,10 +594,7 @@
       elCanvas.addEventListener('pointermove', (e) => {
         if (!isDraggingBox) return;
         const pt = getCanvasPoint(e);
-        boxPos = {
-          x: pt.x - dragOffset.x,
-          y: pt.y - dragOffset.y,
-        };
+        boxPos = { x: pt.x - dragOffset.x, y: pt.y - dragOffset.y };
         renderScene();
       });
 
@@ -476,8 +605,8 @@
       elFileInput.addEventListener('change', (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        if (objectUrl) URL.revokeObjectURL(objectUrl);
-        objectUrl = URL.createObjectURL(file);
+        if (bgObjectUrl) URL.revokeObjectURL(bgObjectUrl);
+        bgObjectUrl = URL.createObjectURL(file);
         elFileNameLabel.textContent = file.name;
 
         const img = new Image();
@@ -486,9 +615,55 @@
           renderScene();
           showToast('Gambar referensi berhasil dimuat!');
         };
-        img.src = objectUrl;
+        img.src = bgObjectUrl;
       });
 
+      elCharAssetUpload.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (charObjectUrl) URL.revokeObjectURL(charObjectUrl);
+        charObjectUrl = URL.createObjectURL(file);
+        elCharFileNameLabel.textContent = file.name;
+
+        const img = new Image();
+        img.onload = () => {
+          uploadedCharImg = img;
+          elCharVisibleToggle.checked = true;
+          renderScene();
+          showToast('Asset karakter dimuat!');
+        };
+        img.src = charObjectUrl;
+      });
+
+      elBtnUsePresetChar.addEventListener('click', () => {
+        uploadedCharImg = null;
+        elCharAssetUpload.value = '';
+        elCharFileNameLabel.textContent = 'Preset Pixel';
+        elCharVisibleToggle.checked = true;
+        renderScene();
+        showToast('Kembali ke preset karakter pixel.');
+      });
+
+      elCharAlignBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          charAlign = btn.dataset.charAlign;
+          elCharAlignBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('ring-2', active);
+            b.classList.toggle('ring-pastelPink', active);
+          });
+          renderScene();
+        });
+      });
+
+      elCharScaleRange.addEventListener('input', () => {
+        charScale = parseFloat(elCharScaleRange.value);
+        elCharScaleValue.textContent = `${charScale.toFixed(1)}x`;
+        renderScene();
+      });
+
+      elCharVisibleToggle.addEventListener('change', renderScene);
+      elCharFlipToggle.addEventListener('change', renderScene);
       elCharName.addEventListener('input', renderScene);
       elCharQuote.addEventListener('input', () => {
         updateQuoteCount();
