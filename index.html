@@ -377,7 +377,7 @@
               </div>
             </div>
 
-            <img id="resultImage" alt="Hasil Pixel RPG Dialogue Scene" class="hidden h-full w-full object-cover" />
+            <img id="resultImage" crossorigin="anonymous" alt="Hasil Pixel RPG Dialogue Scene" class="hidden h-full w-full object-cover" />
           </div>
 
           <div class="mx-auto mt-4 flex w-full max-w-[460px]">
@@ -393,7 +393,7 @@
             <h3 class="font-pixel text-[10px] text-pastelPink">RIWAYAT SESI (GALERI)</h3>
             <div class="flex items-center gap-3">
               <span id="historyCount" class="font-vt text-lg text-lavender/70">0 gambar</span>
-              <button id="btnClearHistory" type="button" class="font-vt text-base text-rose-300/80 hover:text-rose-200 underline">
+              <button id="btnClearHistory" type="button" disabled class="font-vt text-base text-rose-300/80 hover:text-rose-200 disabled:opacity-40 disabled:cursor-not-allowed underline">
                 Hapus
               </button>
             </div>
@@ -412,7 +412,7 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      // Isi URL penuh Worker jika di-host terpisah di GitHub Pages:
+      // Kalau di-host di GitHub Pages, isi URL penuh Worker kamu:
       // const WORKER_API_URL = "https://nama-worker.username.workers.dev/api/generate";
       const WORKER_API_URL = "/api/generate";
       const REQUEST_TIMEOUT_MS = 25000;
@@ -505,6 +505,7 @@ Vertical 4:5 aspect ratio. The dialogue box must be clearly visible, with the ch
 
       function renderHistory() {
         elHistoryCount.textContent = `${sessionHistory.length} gambar`;
+        elBtnClearHistory.disabled = sessionHistory.length === 0;
         elHistoryGrid.innerHTML = '';
 
         if (sessionHistory.length === 0) {
@@ -696,8 +697,9 @@ Vertical 4:5 aspect ratio. The dialogue box must be clearly visible, with the ch
           });
 
           if (!res.ok) {
-            const errText = await res.text().catch(() => '');
-            throw new Error(`Worker HTTP ${res.status}: ${errText}`);
+            const errJson = await res.json().catch(() => null);
+            const detail = errJson?.error || (await res.text().catch(() => ''));
+            throw new Error(`Worker HTTP ${res.status}: ${detail}`);
           }
 
           const data = await res.json();
