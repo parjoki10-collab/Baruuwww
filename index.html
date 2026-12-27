@@ -972,92 +972,230 @@
       });
 
       elBtnDownloadGif.addEventListener('click', async () => {
-        if (isExportingGif) return;
-        isExportingGif = true;
-        stopPreviewLoop();
-        elBtnDownloadGif.disabled = true;
-        elBtnDownload.disabled = true;
-        elGifProgressText.classList.remove('hidden');
-        elGifProgressText.textContent = 'Memuat encoder GIF...';
 
-        try {
-          const { GIFEncoder, quantize, applyPalette } = await import('https://esm.sh/gifenc@1.0.3');
+  if (isExportingGif) return;
 
-          if (document.fonts && document.fonts.ready) {
-            await document.fonts.ready;
-          }
+  isExportingGif = true;
 
-          const W = elGifCanvas.width;
-          const H = elGifCanvas.height;
-          const fullQuote = `"${(elCharQuote.value.trim() || '...').slice(0, 180)}"`;
-          const step = Math.max(1, Math.ceil(fullQuote.length / 26));
-          const charCounts = [];
-          for (let c = step; c < fullQuote.length; c += step) charCounts.push(c);
-          charCounts.push(fullQuote.length);
-          const framePlans = [
-            ...charCounts.map((chars, i) => ({ chars, delay: 80, showCursor: i % 2 === 0 })),
-            { chars: fullQuote.length, delay: 320, showCursor: true },
-            { chars: fullQuote.length, delay: 320, showCursor: false },
-            { chars: fullQuote.length, delay: 320, showCursor: true },
-            { chars: fullQuote.length, delay: 320, showCursor: false },
-          ];
+  stopPreviewLoop();
 
-          const encoder = GIFEncoder();
-          let globalPalette = null;
+  elBtnDownloadGif.disabled = true;
 
-          for (let i = 0; i < framePlans.length; i++) {
-            const plan = framePlans[i];
-            renderSceneAtFrame({
-              ctx: gifCtx,
-              width: W,
-              height: H,
-              quoteChars: plan.chars,
-              showCursor: plan.showCursor,
-            });
+  elBtnDownload.disabled = true;
 
-            const rgba = gifCtx.getImageData(0, 0, W, H).data;
-            if (!globalPalette) {
-              globalPalette = quantize(rgba, 256, { format: 'rgb565' });
-            }
-            const index = applyPalette(rgba, globalPalette, 'rgb565');
+  elGifProgressText.classList.remove('hidden');
 
-            encoder.writeFrame(index, W, H, {
-              palette: i === 0 ? globalPalette : undefined,
-              delay: plan.delay,
-              repeat: 0,
-            });
+  elGifProgressText.textContent = 'Memuat GIF Encoder...';
 
-            const pct = Math.round(((i + 1) / framePlans.length) * 100);
-            elGifBtnLabel.textContent = `Encode ${pct}%`;
-            elGifProgressText.textContent = `Memproses frame ${i + 1}/${framePlans.length}...`;
-            await new Promise((r) => setTimeout(r, 0));
-          }
+  const downloadLink = document.getElementById('gifDownloadLink');
 
-          encoder.finish();
-          const bytes = encoder.bytes();
-          const blob = new Blob([bytes], { type: 'image/gif' });
-          const url = URL.createObjectURL(blob);
+  downloadLink.classList.add('hidden');
 
-          const safeName = (elCharName.value.trim() || 'pixel-rpg').replace(/[^a-z0-9-_]/gi, '_').toLowerCase();
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `pixel-rpg-${safeName}.gif`;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 4000);
+  downloadLink.removeAttribute('href');
 
-          showToast('GIF animasi quote berhasil diunduh!');
-        } catch (err) {
-          console.error(err);
-          showToast('Encoder GIF gagal dimuat. PNG tetap bisa diunduh.');
-        } finally {
-          isExportingGif = false;
-          elBtnDownloadGif.disabled = false;
-          elBtnDownload.disabled = false;
-          elGifBtnLabel.textContent = 'Unduh GIF';
-          elGifProgressText.classList.add('hidden');
-          if (elAnimatePreviewToggle.checked) startPreviewLoop();
-          else renderScene();
-        }
+  let gifUrl = null;
+
+  try {
+
+    const { GIFEncoder, quantize, applyPalette } =
+
+      await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js');
+
+    if (document.fonts?.ready) {
+
+      await document.fonts.ready;
+
+    }
+
+    const W = elGifCanvas.width;
+
+    const H = elGifCanvas.height;
+
+    const fullQuote = `"${(elCharQuote.value.trim() || '...').slice(0, 180)}"`;
+
+    const step = Math.max(1, Math.ceil(fullQuote.length / 26));
+
+    const charCounts = [];
+
+    for (let c = step; c < fullQuote.length; c += step) {
+
+      charCounts.push(c);
+
+    }
+
+    charCounts.push(fullQuote.length);
+
+    const framePlans = [
+
+      ...charCounts.map((chars, i) => ({
+
+        chars,
+
+        delay: 80,
+
+        showCursor: i % 2 === 0
+
+      })),
+
+      { chars: fullQuote.length, delay: 320, showCursor: true },
+
+      { chars: fullQuote.length, delay: 320, showCursor: false },
+
+      { chars: fullQuote.length, delay: 320, showCursor: true },
+
+      { chars: fullQuote.length, delay: 320, showCursor: false }
+
+    ];
+
+    const encoder = GIFEncoder();
+
+    let globalPalette = null;
+
+    for (let i = 0; i < framePlans.length; i++) {
+
+      const plan = framePlans[i];
+
+      renderSceneAtFrame({
+
+        ctx: gifCtx,
+
+        width: W,
+
+        height: H,
+
+        quoteChars: plan.chars,
+
+        showCursor: plan.showCursor
+
+      });
+
+      const rgba = gifCtx.getImageData(0, 0, W, H).data;
+
+      if (i === 0) {
+
+        globalPalette = quantize(rgba, 256, {
+
+          format: 'rgb565'
+
+        });
+
+      }
+
+      const indexedPixels = applyPalette(
+
+        rgba,
+
+        globalPalette,
+
+        'rgb565'
+
+      );
+
+      encoder.writeFrame(indexedPixels, W, H, {
+
+        palette: globalPalette,
+
+        delay: plan.delay,
+
+        repeat: 0
+
+      });
+
+      const progress = Math.round(
+
+        ((i + 1) / framePlans.length) * 100
+
+      );
+
+      elGifBtnLabel.textContent = `Encode ${progress}%`;
+
+      elGifProgressText.textContent =
+
+        `Memproses frame ${i + 1}/${framePlans.length} (${progress}%)`;
+
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+    }
+
+    encoder.finish();
+
+    const blob = new Blob(
+
+      [encoder.bytes()],
+
+      { type: 'image/gif' }
+
+    );
+
+    if (!blob.size) {
+
+      throw new Error('File GIF kosong.');
+
+    }
+
+    gifUrl = URL.createObjectURL(blob);
+
+    const safeName = (
+
+      elCharName.value.trim() || 'pixel-rpg'
+
+    )
+
+      .replace(/[^a-z0-9-_]/gi, '_')
+
+      .toLowerCase();
+
+    downloadLink.href = gifUrl;
+
+    downloadLink.download = `pixel-rpg-${safeName}.gif`;
+
+    downloadLink.classList.remove('hidden');
+
+    elGifProgressText.textContent =
+
+      `GIF berhasil dibuat! Ukuran: ${(blob.size / 1024).toFixed(1)} KB`;
+
+    showToast('GIF berhasil dibuat! Silakan download.');
+
+  } catch (err) {
+
+    console.error('GIF Export Error:', err);
+
+    elGifProgressText.textContent =
+
+      `Gagal membuat GIF: ${err.message}`;
+
+    showToast('Export GIF gagal. Periksa koneksi atau console.');
+
+    if (gifUrl) {
+
+      URL.revokeObjectURL(gifUrl);
+
+    }
+
+  } finally {
+
+    isExportingGif = false;
+
+    elBtnDownloadGif.disabled = false;
+
+    elBtnDownload.disabled = false;
+
+    elGifBtnLabel.textContent = 'Unduh GIF';
+
+    if (elAnimatePreviewToggle.checked) {
+
+      startPreviewLoop();
+
+    } else {
+
+      renderScene();
+
+    }
+
+  }
+
+});
       });
 
       updateQuoteCount();
