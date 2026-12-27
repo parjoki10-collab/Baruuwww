@@ -728,19 +728,25 @@ function clampBoxPos(layout = getBoxLayout()) {
         const visibleQuote = fullQuote.slice(0, Math.max(0, Math.min(fullQuote.length, quoteChars)));
         const showCursor = options.showCursor !== undefined ? options.showCursor : true;
 
-        clampBoxPos();
+        const layout = getBoxLayout();
 
-        targetCtx.save();
-        targetCtx.clearRect(0, 0, W, H);
-        drawBackground(targetCtx, W, H);
+clampBoxPos(layout);
 
-        targetCtx.scale(scaleX, scaleY);
+targetCtx.save();
 
-        const bx = boxPos.x;
-        const by = boxPos.y;
-        const bw = DEFAULT_BOX.w;
-        const bh = DEFAULT_BOX.h;
+targetCtx.clearRect(0, 0, W, H);
 
+drawBackground(targetCtx, W, H);
+
+targetCtx.scale(scaleX, scaleY);
+
+const bx = boxPos.x;
+
+const by = boxPos.y;
+
+const bw = layout.w;
+
+const bh = layout.h;
         drawCharacterAboveBox(targetCtx, bx, by, bw);
 
         targetCtx.save();
