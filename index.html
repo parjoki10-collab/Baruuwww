@@ -436,11 +436,71 @@
         elQuoteCount.textContent = `${elCharQuote.value.length}/180`;
       }
 
-      function clampBoxPos() {
-        const margin = 16;
-        boxPos.x = Math.max(margin, Math.min(elCanvas.width - DEFAULT_BOX.w - margin, boxPos.x));
-        boxPos.y = Math.max(margin, Math.min(elCanvas.height - DEFAULT_BOX.h - margin, boxPos.y));
-      }
+      function getBoxLayout() {
+
+  const name = (elCharName.value.trim() || 'unknown').slice(0, 32);
+
+  const quote = `"${(elCharQuote.value.trim() || '...').slice(0, 180)}"`;
+
+  ctx.save();
+
+  // Ukur lebar nama karakter
+
+  ctx.font = 'bold 28px "Press Start 2P", monospace';
+
+  const nameWidth = ctx.measureText(name).width;
+
+  // Ukur lebar dialog
+
+  ctx.font = '38px "VT323", monospace';
+
+  const quoteWidth = ctx.measureText(quote).width;
+
+  // Lebar kotak mengikuti panjang teks
+
+  const bw = Math.min(
+
+    DEFAULT_BOX.w,
+
+    Math.max(300, nameWidth + 68, quoteWidth + 72)
+
+  );
+
+  // Bungkus teks sesuai lebar kotak
+
+  const lines = wrapText(ctx, quote, bw - 72);
+
+  // Tinggi kotak mengikuti jumlah baris
+
+  const bh = Math.max(190, 145 + lines.length * 44);
+
+  ctx.restore();
+
+  return { w: bw, h: bh, lines };
+
+}
+
+function clampBoxPos(layout = getBoxLayout()) {
+
+  const margin = 16;
+
+  boxPos.x = Math.max(
+
+    margin,
+
+    Math.min(elCanvas.width - layout.w - margin, boxPos.x)
+
+  );
+
+  boxPos.y = Math.max(
+
+    margin,
+
+    Math.min(elCanvas.height - layout.h - margin, boxPos.y)
+
+  );
+
+}
 
       function wrapText(targetCtx, text, maxWidth) {
         const words = text.split(' ');
