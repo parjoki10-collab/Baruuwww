@@ -769,10 +769,13 @@ const bh = layout.h;
 
         targetCtx.fillStyle = '#f8f5ff';
         targetCtx.font = '38px "VT323", monospace';
-        const lines = wrapText(targetCtx, visibleQuote, bw - 72).slice(0, 3);
-        lines.forEach((line, idx) => {
-          targetCtx.fillText(line, bx + 34, by + 122 + idx * 44);
-        });
+        const lines = wrapText(targetCtx, visibleQuote, bw - 72);
+
+lines.forEach((line, idx) => {
+
+  targetCtx.fillText(line, bx + 34, by + 122 + idx * 44);
+
+});
 
         if (showCursor) {
           targetCtx.fillStyle = '#f5b7d2';
@@ -839,12 +842,19 @@ const bh = layout.h;
 
       elCanvas.addEventListener('pointerdown', (e) => {
         const pt = getCanvasPoint(e);
-        if (
-          pt.x >= boxPos.x &&
-          pt.x <= boxPos.x + DEFAULT_BOX.w &&
-          pt.y >= boxPos.y &&
-          pt.y <= boxPos.y + DEFAULT_BOX.h
-        ) {
+        const layout = getBoxLayout();
+
+if (
+
+  pt.x >= boxPos.x &&
+
+  pt.x <= boxPos.x + layout.w &&
+
+  pt.y >= boxPos.y &&
+
+  pt.y <= boxPos.y + layout.h
+
+) {
           isDraggingBox = true;
           dragOffset = { x: pt.x - boxPos.x, y: pt.y - boxPos.y };
           elCanvas.setPointerCapture(e.pointerId);
@@ -953,10 +963,24 @@ const bh = layout.h;
       });
 
       elBtnResetBoxPos.addEventListener('click', () => {
-        boxPos = { x: DEFAULT_BOX.x, y: DEFAULT_BOX.y };
-        if (!elAnimatePreviewToggle.checked) renderScene();
-        showToast('Posisi kotak dialog direset.');
-      });
+
+  const layout = getBoxLayout();
+
+  boxPos = {
+
+    x: (elCanvas.width - layout.w) / 2,
+
+    y: DEFAULT_BOX.y
+
+  };
+
+  clampBoxPos(layout);
+
+  if (!elAnimatePreviewToggle.checked) renderScene();
+
+  showToast('Posisi kotak dialog direset.');
+
+});
 
       elBtnQuickQuote.addEventListener('click', () => {
         const current = elCharQuote.value.trim();
